@@ -29,6 +29,14 @@ The browser calls same-origin routes such as `/api/products`, `/api/wishlist`, a
 
 The cart is held in browser state. At checkout, the client sends product IDs and the server resolves current products and recalculates prices before creating the order. Public product and order responses omit protected download URLs. Authenticated requests use the HTTP-only `dv_session` cookie issued by the Next.js auth handlers.
 
+```mermaid
+flowchart LR
+  Browser[Browser] --> NextUI[Next.js UI]
+  NextUI --> NextAPI[Next.js API route handlers]
+  NextAPI --> JsonStore[.data/designvault.json]
+  NextAPI --> LocalFiles[.data/private uploads]
+```
+
 ## API areas
 
 Route handlers are grouped under `src/app/api/`:
@@ -64,3 +72,20 @@ If a separate Django service will own the backend, agree with the frontend owner
 5. Which existing Next.js route handlers will be removed, retained as a proxy, or continue to own frontend-specific server work.
 
 Do not assume the SQL seed has migrated application data or that the current endpoint behavior is already a stable external contract.
+
+## Proposed handoff target (not implemented)
+
+The current recommendation is to make Django the sole owner of application data and business rules while keeping Next.js for the UI. Preserve the browser's same-origin `/api/*` calls through a thin Next.js proxy or a deployment reverse proxy. If the team chooses direct browser-to-Django calls instead, update the API base URL and settle CORS/CSRF/cookie policy before integration.
+
+```mermaid
+flowchart LR
+  Browser[Browser] --> NextUI[Next.js UI]
+  NextUI --> SameOrigin[Same-origin /api/*]
+  SameOrigin --> Proxy[Thin proxy or gateway]
+  Proxy --> Django[Django API and business rules]
+  Django --> Postgres[(PostgreSQL)]
+  Django --> PrivateStorage[Private object storage]
+  Django --> Payment[Payment provider]
+```
+
+Endpoint inventory, example payloads, database mapping, and unresolved decisions are in [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). This target is a proposal until the backend owner confirms it.

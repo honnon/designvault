@@ -15,7 +15,6 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string, targetRole?: 'admin' | 'user' | 'member') => Promise<AuthResult>;
   loginDemo: () => Promise<AuthResult>;
-  loginDemoAdmin: () => Promise<AuthResult>;
   register: (name: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
   updateUserQuota: (newQuota: number) => void;

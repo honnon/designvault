@@ -9,12 +9,15 @@ import { useCurrency } from '@/context/CurrencyContext';
 interface HeaderProps {
   onMenuOpen?: () => void;
   variant?: 'default' | 'auth';
+  currency?: 'vnd' | 'usd';
+  onCurrencyToggle?: () => void;
 }
 
-export default function Header({ onMenuOpen, variant = 'default' }: HeaderProps) {
+export default function Header({ onMenuOpen, variant = 'default', currency: currencyOverride, onCurrencyToggle }: HeaderProps) {
   const { itemCount } = useCart();
   const { user } = useAuth();
-  const { currency, toggleCurrency } = useCurrency();
+  const { currency: contextCurrency, toggleCurrency } = useCurrency();
+  const currency = currencyOverride ?? contextCurrency;
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isAuthHeader = variant === 'auth';
@@ -71,7 +74,7 @@ export default function Header({ onMenuOpen, variant = 'default' }: HeaderProps)
           <div className="hidden items-center gap-1 lg:flex">
             <button
               type="button"
-              onClick={toggleCurrency}
+              onClick={onCurrencyToggle ?? toggleCurrency}
               aria-label={`Đổi đơn vị tiền tệ, hiện tại ${currency.toUpperCase()}`}
               className="inline-flex min-h-10 items-center rounded-full border border-white/15 px-2.5 text-[10px] font-mono uppercase text-white transition-colors hover:border-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]"
             >

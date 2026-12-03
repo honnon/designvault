@@ -42,3 +42,5 @@ Do not treat the current JSON store, mock payment flow, local file storage, or m
 Before replacing the Next.js API handlers with a separate backend such as Django, agree on endpoint paths, request/response JSON, status codes, cookie/session behavior, and cross-origin/CSRF settings. Keep the frontend's same-origin `/api/*` contract or update its API base URL and authentication handling deliberately.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the current code map and [DATABASE_PHASE1.md](DATABASE_PHASE1.md) for the database foundation.
+
+For the proposed Django handoff, review [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). Its target architecture and API details are drafts until both developers agree.
