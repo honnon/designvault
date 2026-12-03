@@ -1,0 +1,131 @@
+﻿'use client';
+
+import { FormEvent, Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import AuthPageShell from '@/components/AuthPageShell';
+import { useAuth } from '@/context/AuthContext';
+import { isDevelopmentMockAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
+
+const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+type Field = 'name' | 'email' | 'password' | 'confirm';
+type FormData = Record<Field, string>;
+
+function validateField(field: Field, form: FormData): string {
+  if (field === 'name') {
+    const name = form.name.trim();
+    if (!name) return 'Vui lòng nhập họ và tên.';
+    if (!/\p{L}/u.test(name)) return 'Vui lòng nhập họ và tên hợp lệ.';
+  }
+  if (field === 'email') {
+    if (!form.email.trim()) return 'Vui lòng nhập email.';
+    if (!validEmail(form.email)) return 'Vui lòng nhập email hợp lệ.';
+  }
+  if (field === 'password') {
+    if (!form.password) return 'Vui lòng nhập mật khẩu.';
+    if (form.password.length < 8 || !/\p{L}/u.test(form.password) || !/\d/.test(form.password)) return 'Mật khẩu cần có ít nhất 8 ký tự, gồm chữ cái và chữ số.';
+  }
+  if (field === 'confirm') {
+    if (!form.confirm) return 'Vui lòng xác nhận mật khẩu.';
+    if (form.password !== form.confirm) return 'Mật khẩu xác nhận chưa khớp.';
+  }
+  return '';
+}
+
+export default function RegisterPage() {
+  return <Suspense fallback={<main className="min-h-screen bg-[#08080A]" />}><RegisterForm /></Suspense>;
+}
+
+function RegisterForm() {
+  const { register } = useAuth();
+  const router = useRouter();
+  const params = useSearchParams();
+  const requestedReturnTo = params.get('returnTo');
+  const destination = safeReturnTo(requestedReturnTo);
+  const loginHref = requestedReturnTo ? `/login?returnTo=${encodeURIComponent(destination)}` : '/login';
+  const [form, setForm] = useState<FormData>({ name: '', email: '', password: '', confirm: '' });
+  const [touched, setTouched] = useState<Record<Field, boolean>>({ name: false, email: false, password: false, confirm: false });
+  const [submitted, setSubmitted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const fieldError = (field: Field) => touched[field] || submitted || (field === 'confirm' && Boolean(form.confirm)) ? validateField(field, form) : '';
+  const isValid = (['name', 'email', 'password', 'confirm'] as Field[]).every((field) => !validateField(field, form));
+  const passwordStarted = Boolean(form.password) || touched.password;
+
+  function change(field: Field, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setError('');
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setSubmitted(true);
+    setTouched({ name: true, email: true, password: true, confirm: true });
+    if (!isValid) return;
+    setLoading(true);
+    try {
+      const result = await register(form.name.trim(), form.email.trim(), form.password);
+      if (!result.ok) {
+        setError(result.error ?? 'Không thể tạo tài khoản demo.');
+        return;
+      }
+      router.replace(destination);
+    } catch {
+      setError(isDevelopmentMockAuthEnabled
+        ? 'Không thể tạo tài khoản DEVELOPMENT. Vui lòng kiểm tra lưu trữ trình duyệt và thử lại.'
+        : 'Không thể kết nối để tạo tài khoản. Vui lòng thử lại.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthPageShell title="Tạo tài khoản">
+      <form onSubmit={submit} noValidate className="space-y-3.5">
+        <div>
+          <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium">Họ và tên</label>
+          <input id="register-name" name="name" type="text" autoComplete="name" required maxLength={100} value={form.name} onChange={(event) => change('name', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, name: true }))} placeholder="Ví dụ: Nguyễn Văn An" aria-invalid={Boolean(fieldError('name'))} aria-describedby={`register-name-help${fieldError('name') ? ' register-name-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('name') ? 'border-rose-500' : ''}`} />
+          <p id="register-name-help" className="mt-1 text-xs text-[#A0A0A8]">Nhập đầy đủ họ và tên của bạn</p>
+          {fieldError('name') && <p id="register-name-error" className="mt-1 text-sm text-rose-300">{fieldError('name')}</p>}
+        </div>
+        <div>
+          <label htmlFor="register-email" className="mb-1.5 block text-sm font-medium">Email</label>
+          <input id="register-email" name="email" type="email" autoComplete="email" required value={form.email} onChange={(event) => change('email', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, email: true }))} placeholder="Ví dụ: nguyenvana@gmail.com" aria-invalid={Boolean(fieldError('email'))} aria-describedby={`register-email-help${fieldError('email') ? ' register-email-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('email') ? 'border-rose-500' : ''}`} />
+          <p id="register-email-help" className="mt-1 text-xs text-[#A0A0A8]">Nhập email hợp lệ, ví dụ nguyenvana@gmail.com</p>
+          {fieldError('email') && <p id="register-email-error" className="mt-1 text-sm text-rose-300">{fieldError('email')}</p>}
+        </div>
+        <div>
+          <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium">Mật khẩu</label>
+          <div className="flex gap-2">
+            <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={form.password} onChange={(event) => change('password', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, password: true }))} placeholder="Nhập mật khẩu" aria-invalid={Boolean(fieldError('password'))} aria-describedby={`register-password-help${fieldError('password') ? ' register-password-error' : ''}${passwordStarted ? ' register-password-rules' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('password') ? 'border-rose-500' : ''}`} />
+            <button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} className="min-h-12 shrink-0 rounded-xl border border-[#393940] px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6366F1]">{showPassword ? 'Ẩn' : 'Hiện'}</button>
+          </div>
+          <p id="register-password-help" className="mt-1 text-xs text-[#A0A0A8]">Tối thiểu 8 ký tự</p>
+          {passwordStarted && <ul id="register-password-rules" aria-label="Yêu cầu mật khẩu" className="mt-2 space-y-1 text-xs" aria-live="polite">
+            <li aria-label={`${form.password.length >= 8 ? 'Đạt' : 'Chưa đạt'}: Ít nhất 8 ký tự`} className={form.password.length >= 8 ? 'text-emerald-300' : 'text-[#A0A0A8]'}><span aria-hidden="true">{form.password.length >= 8 ? '✓' : '○'}</span> Ít nhất 8 ký tự</li>
+            <li aria-label={`${/\p{L}/u.test(form.password) ? 'Đạt' : 'Chưa đạt'}: Có chữ cái`} className={/\p{L}/u.test(form.password) ? 'text-emerald-300' : 'text-[#A0A0A8]'}><span aria-hidden="true">{/\p{L}/u.test(form.password) ? '✓' : '○'}</span> Có chữ cái</li>
+            <li aria-label={`${/\d/.test(form.password) ? 'Đạt' : 'Chưa đạt'}: Có số`} className={/\d/.test(form.password) ? 'text-emerald-300' : 'text-[#A0A0A8]'}><span aria-hidden="true">{/\d/.test(form.password) ? '✓' : '○'}</span> Có số</li>
+          </ul>}
+          {fieldError('password') && <p id="register-password-error" className="mt-1 text-sm text-rose-300">{fieldError('password')}</p>}
+        </div>
+        <div>
+          <label htmlFor="register-confirm" className="mb-1.5 block text-sm font-medium">Xác nhận mật khẩu</label>
+          <div className="flex gap-2">
+            <input id="register-confirm" name="confirm" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" required value={form.confirm} onChange={(event) => change('confirm', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, confirm: true }))} placeholder="Nhập lại mật khẩu" aria-invalid={Boolean(fieldError('confirm'))} aria-describedby={`register-confirm-help${fieldError('confirm') ? ' register-confirm-error' : ''}${form.confirm && !fieldError('confirm') ? ' register-confirm-match' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('confirm') ? 'border-rose-500' : ''}`} />
+            <button type="button" onClick={() => setShowConfirm((shown) => !shown)} aria-label={showConfirm ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'} className="min-h-12 shrink-0 rounded-xl border border-[#393940] px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6366F1]">{showConfirm ? 'Ẩn' : 'Hiện'}</button>
+          </div>
+          <p id="register-confirm-help" className="mt-1 text-xs text-[#A0A0A8]">Mật khẩu xác nhận phải trùng với mật khẩu ở trên</p>
+          {fieldError('confirm') && <p id="register-confirm-error" className="mt-1 text-sm text-rose-300">{fieldError('confirm')}</p>}
+          {form.confirm && !fieldError('confirm') && <p id="register-confirm-match" role="status" className="mt-1 text-sm text-emerald-300">Mật khẩu đã khớp.</p>}
+        </div>
+        {error && <p role="alert" aria-live="assertive" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
+        <button type="submit" disabled={!isValid || loading} className="primary min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">{loading ? 'Đang tạo tài khoản...' : 'Đăng ký'}</button>
+        <p className="text-sm text-[#B0B0B8]">Đã có tài khoản? <Link href={loginHref} className="text-white underline underline-offset-4">Đăng nhập</Link></p>
+      </form>
+    </AuthPageShell>
+  );
+}
+
