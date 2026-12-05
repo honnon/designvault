@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server';
 import { UI_STRINGS } from '@/constants/ui-strings';
-import { getArticles } from '@/data-access/catalog';
+import { getSupabaseConfig } from '@/server/supabase-rest';
+import { listPublicArticles } from '@/data-access/catalog';
 
 export async function GET() {
-  return NextResponse.json({ articles: getArticles(), source: 'static-seed', persistence: UI_STRINGS.notImplemented });
+  try {
+    return NextResponse.json({ articles: await listPublicArticles(), source: getSupabaseConfig() ? 'supabase' : 'static-seed' });
+  } catch {
+    return NextResponse.json({ error: 'Content service is temporarily unavailable.' }, { status: 503 });
+  }
 }
 
 export async function POST() {

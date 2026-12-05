@@ -1,15 +1,36 @@
 # Bản nháp bàn giao backend
 
-> **Trạng thái: ĐỀ XUẤT — cần bạn backend xác nhận trước khi coi là hợp đồng chính thức.** Tài liệu này đối chiếu các route đang có trong repo và đề xuất giữ Django làm backend có thẩm quyền, Next.js làm giao diện. Chưa có Django source trong repo.
+> **Đã lỗi thời về kiến trúc:** lựa chọn hiện tại là Next.js kết nối Supabase trực tiếp. Giữ tài liệu này để tra cứu các route đang có trong repo; không triển khai theo đề xuất Django bên dưới. Xem [SUPABASE_SETUP.md](SUPABASE_SETUP.md) để biết hướng đang chọn.
 
-## Quyết định kiến trúc đề xuất
+## Phương án Django cũ (đã thay thế)
 
-- Django sở hữu nghiệp vụ, xác thực, quyền truy cập, database và giao tiếp với payment/storage providers.
-- Next.js giữ UI. Các request từ browser tiếp tục dùng cùng-origin `/api/*`; lớp Next.js API trở thành proxy mỏng tới Django hoặc được thay bằng reverse proxy cùng-origin.
-- Không duy trì hai bản nghiệp vụ/JSON store song song. Khi chuyển một luồng sang Django, Django là nguồn dữ liệu chuẩn của luồng đó.
-- Ưu tiên same-origin để tránh cấu hình CORS ở browser. Django phát và kiểm tra session cookie; nếu Next.js làm proxy thì cần chuyển tiếp cookie và `Set-Cookie` chính xác. Nếu chọn gọi Django trực tiếp từ domain khác, phải thống nhất CORS, credentials, CSRF, cookie `SameSite` và domain trước khi viết auth.
+Phần này chỉ lưu bối cảnh thảo luận cũ; không dùng làm hướng triển khai hiện tại.
 
-Nếu bạn backend chọn Django thay hẳn mọi API route, hoặc giữ Next.js làm BFF thực sự, hãy đổi mục này và bảng contract trước khi implementation. Bản đề xuất hiện tại không tự áp dụng thay đổi đó.
+
+- Next.js chỉ giữ giao diện. Django là backend duy nhất, sở hữu API, đăng nhập, quyền truy cập và database.
+- Giữ các URL `/api/*` mà giao diện đang gọi; khi Django API đã chạy, Next.js `rewrites` chuyển các request đó thẳng tới Django. Không viết proxy handler thủ công.
+- Dùng Django session auth cho trình duyệt; không thêm JWT access/refresh. Same-origin rewrite tránh cấu hình CORS trong browser, nhưng các request thay đổi dữ liệu vẫn phải có CSRF protection.
+- Bắt đầu với bốn **model nghiệp vụ**: Django User, Category, Product, Article. Django còn tạo các bảng hệ thống cho auth/session/permissions, nên đây không phải tổng số bảng vật lý trong database.
+- MVP chỉ bao gồm xem catalog, category, article và quản trị nội dung cơ bản. `is_staff` có thể dùng cho quyền staff/admin CMS trong MVP; nó không thay thế mô hình seller, buyer hay ownership của marketplace.
+
+**Chưa bật rewrite trong repo này:** Next.js hiện có các route handler `/api/*` đang phục vụ app, và chưa có Django server hay URL đích. Chỉ thêm rewrite sau khi backend cung cấp URL chạy ổn; lúc chuyển đổi cần gỡ/di chuyển các Next.js API route trùng đường dẫn để Django nhận request. Nếu không, route hiện có có thể được ưu tiên trước rewrite mặc định. Không dùng `beforeFiles` để che xung đột một cách tùy tiện.
+
+### Phạm vi để giữ đúng bốn model nghiệp vụ
+
+Tạm hoãn checkout/order, payment, coupon, membership, download entitlement/quota, wishlist, review, creator/seller pages, seller applications, reports và payout. Các luồng đó đang có trong UI/API hiện tại nhưng cần model và quy tắc nghiệp vụ riêng; bốn model trên không thể lưu hoặc bảo vệ chúng đúng cách. Nếu muốn giữ một luồng nào trong MVP, backend và frontend cần bổ sung schema tương ứng trước khi coi API đó đã tích hợp.
+
+`is_staff` chỉ nên bảo vệ phần quản trị nội dung. Không cho phép frontend tự chọn role khi đăng nhập/đăng ký; quyền được backend xác định từ tài khoản đã đăng nhập.
+
+### Schema nhỏ nhất đề xuất
+
+- **User:** dùng `django.contrib.auth` mặc định.
+- **Category:** `id`, `name`, `slug`, `is_active`.
+- **Product:** `id`, `title`, `slug`, `description`, `price` (`DecimalField`), `currency`, `image_url`, `category`, `is_published`, `created_at`, `updated_at`. Chỉ giữ thêm các field mà giao diện MVP thực sự hiển thị.
+- **Article:** `id`, `title`, `slug`, `content`, `image_url`, `is_published`, `created_at`, `updated_at`.
+
+Lưu tiền bằng decimal/integer theo quy ước đã chốt, không dùng float. Đổi tiền chỉ phục vụ hiển thị thì dùng tỷ giá cấu hình ở frontend cho MVP; không coi giá frontend là giá thanh toán.
+
+Khi bật session auth qua rewrite, Django giữ session bằng cookie HTTP-only, `SameSite=Lax` và `Secure` trên production. Cấp CSRF token cho frontend và gửi token kèm `POST`/`PATCH`/`DELETE`; rewrite không tự xử lý CSRF. Endpoint đăng nhập, đăng xuất và `/api/auth/me` nên theo cùng contract với giao diện.
 
 ## API hiện có trong Next.js
 
@@ -76,14 +97,14 @@ Order hiện tại (phương thức thanh toán mock):
 {"order":{"id":"ORD-...","items":[{"productId":"asset-1","quantity":1,"priceVnd":120000}],"totalVnd":108000,"currency":"vnd","status":"completed","paymentStatus":"paid"}}
 ```
 
-Các response trên là ví dụ theo code hiện tại. Trước khi Django triển khai, cần chốt chuẩn tên trường, kiểu ID, pagination, decimal/tiền tệ, lỗi validation, và liệu order chờ xác nhận thanh toán có trạng thái nào.
+Các response trên là ví dụ theo code hiện tại để tham khảo, không nằm trong contract MVP. Trước khi Django triển khai, chốt schema/response cho auth, category, product và article; order/payment chỉ chốt khi mở lại marketplace.
 
 ## Quy tắc contract cần chốt
 
 1. Chuẩn lỗi đề xuất: 400/422 cho dữ liệu sai, 401 khi chưa đăng nhập, 403 khi không đủ quyền, 404 khi không tồn tại/không thuộc người gọi, 409 cho xung đột, 5xx cho lỗi máy chủ. Một số Next.js admin route hiện trả 403 cả khi chưa đăng nhập; nên chuẩn hóa cho Django.
 2. Trường dữ liệu trả về phải camelCase nếu muốn giảm sửa frontend, hoặc thống nhất snake_case và thêm chuyển đổi ở một tầng duy nhất.
 3. Dùng chuỗi ID để tương thích sản phẩm/đơn hiện tại; timestamp ISO-8601 UTC. Không dùng float cho tiền.
-4. Cookie hiện tại là `dv_session`, HTTP-only, SameSite=Lax, Secure trong production, sống 30 ngày. Django có thể thay cách lưu phiên, nhưng login/logout/session restore và proxy phải cùng một contract.
+4. Cookie hiện tại của Next là `dv_session`; khi chuyển sang Django, chốt lại tên/tuổi thọ session cookie và luồng CSRF. Dùng Django session auth; không cần giữ tên cookie hiện tại nếu backend không cần tương thích ngược.
 5. Không lấy tổng tiền do browser gửi làm nguồn chuẩn; backend đọc lại giá sản phẩm, coupon, currency và tính tổng trong transaction.
 6. Frontend registration có thể áp dụng yêu cầu mật khẩu chặt hơn API hiện tại; thống nhất một mức tối thiểu và cùng kiểm tra ở UI/backend trước khi khóa contract.
 
@@ -102,6 +123,12 @@ SQL hiện cho phép cùng các role `visitor`, `member`, `seller`, `user`, `adm
 
 **Thiếu trong SQL foundation:** JSON store hiện có `sellerApplications` và `violationReports`, API cũng có route cho hai nhóm này, nhưng `database/schema.sql` chưa có bảng tương ứng. Backend cần bổ sung bảng/quan hệ hoặc thống nhất bỏ/hoãn các API đó. Article table có trong SQL, nhưng runtime hiện chỉ đọc seed và chưa có persistence CMS.
 
+## Ghi chú phạm vi API hiện tại
+
+Danh sách endpoint ở trên mô tả app Next.js hiện tại, gồm cả chức năng bị loại khỏi MVP bốn model. Không triển khai toàn bộ danh sách trong milestone backend đầu tiên. Giữ contract MVP ở auth, category, product và article; hoãn các endpoint còn lại đến khi thống nhất model dữ liệu và phạm vi.
+
+Không giả định SQL seed đã migrate dữ liệu ứng dụng hoặc hành vi endpoint hiện tại đã là contract ổn định. PostgreSQL schema hiện có là nền tảng rộng hơn cho tương lai, không phải yêu cầu tạo mọi bảng trong MVP tối giản.
+
 ## Môi trường và bảo mật
 
 - `.data/`, `.env.local`, `node_modules`, build output và `test-results/` không thuộc source bàn giao.
@@ -109,10 +136,6 @@ SQL hiện cho phép cùng các role `visitor`, `member`, `seller`, `user`, `adm
 - Không gửi `database/designvault.json`, password hash, session hoặc token reset cho người khác. Dữ liệu store local hiện không được migrate tự động.
 - `npm audit` trên bản dependency sau cập nhật phải không còn advisory chưa xử lý; xem build/audit result trong chat bàn giao hiện tại.
 
-## Việc backend cần phản hồi trước khi bắt đầu
+## Hướng hiện tại
 
-- Đồng ý/đổi đề xuất Django là nguồn backend duy nhất và cách giữ same-origin `/api/*`.
-- Chốt cookie/session và error envelope.
-- Chốt request/response cho order, auth, product mutation, upload và admin moderation.
-- Quyết định bảng cho seller applications/violation reports và chính sách lưu articles.
-- Chốt quy tắc tiền, trạng thái đơn, payment webhook, entitlement/quota, và migration dữ liệu seed (nếu cần).
+Kiến trúc được chọn là Next.js + Supabase Auth/PostgreSQL/Storage. Dùng [SUPABASE_SETUP.md](SUPABASE_SETUP.md) và các file trong `supabase/` làm tài liệu triển khai. Bảng endpoint ở phần trên chỉ là danh mục hành vi Next.js hiện có để đối chiếu khi chuyển từng luồng.

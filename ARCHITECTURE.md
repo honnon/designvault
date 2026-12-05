@@ -27,7 +27,7 @@ e2e/                   Playwright browser scenarios
 
 The browser calls same-origin routes such as `/api/products`, `/api/wishlist`, and `/api/orders`. Route handlers validate the request, apply server-side authorization where required, and call `src/server/store.ts` or `src/data-access/catalog.ts`. The current store reads and writes `.data/designvault.json`; it is a local development persistence adapter, not a relational database or a production multi-instance store.
 
-The cart is held in browser state. At checkout, the client sends product IDs and the server resolves current products and recalculates prices before creating the order. Public product and order responses omit protected download URLs. Authenticated requests use the HTTP-only `dv_session` cookie issued by the Next.js auth handlers.
+The cart is held in browser state. At checkout, the client sends product IDs and the server resolves current products and recalculates prices before creating the order. Public product and order responses omit protected download URLs. Authenticated requests currently use the HTTP-only `dv_session` cookie issued by the Next.js auth handlers. Catalog and content GET routes read Supabase only when its project URL and publishable key are configured; otherwise they use local seed/store data.
 
 ```mermaid
 flowchart LR
@@ -59,33 +59,22 @@ The exact request and response shapes are defined by the route handlers and shar
 
 ## PostgreSQL foundation
 
-`database/schema.sql`, `seed-dev.sql`, and `verify.sql` define a relational development foundation. `npm run db:setup`, `npm run db:seed`, and `npm run db:verify` invoke `psql` against the configured local `DATABASE_URL`. The Next.js runtime does not load that database URL or use PostgreSQL; its API routes still use the JSON store. See [DATABASE_PHASE1.md](DATABASE_PHASE1.md) for setup details and schema decisions.
+`database/schema.sql`, `seed-dev.sql`, and `verify.sql` define the older standalone PostgreSQL foundation. The `db:*` scripts invoke `psql` against `DATABASE_URL`, but the Next.js runtime does not use that local database. Supabase uses a separate versioned schema under `supabase/`; see [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
 
-## Replacing the API with Django
+## Selected Supabase target (Catalog/content read code ready; project setup pending)
 
-If a separate Django service will own the backend, agree with the frontend owner on:
-
-1. Endpoint paths, methods, query parameters, JSON request/response schemas, and error status codes.
-2. Whether Django will sit behind the same origin at `/api/*` or use another origin.
-3. Session-cookie attributes and login/logout/session-restore behavior; for a separate origin, configure credentials, CORS, and CSRF together.
-4. Mapping between the existing TypeScript models and the PostgreSQL schema, including price units, product status, order snapshots, entitlements, and quota rules.
-5. Which existing Next.js route handlers will be removed, retained as a proxy, or continue to own frontend-specific server work.
-
-Do not assume the SQL seed has migrated application data or that the current endpoint behavior is already a stable external contract.
-
-## Proposed handoff target (not implemented)
-
-The current recommendation is to make Django the sole owner of application data and business rules while keeping Next.js for the UI. Preserve the browser's same-origin `/api/*` calls through a thin Next.js proxy or a deployment reverse proxy. If the team chooses direct browser-to-Django calls instead, update the API base URL and settle CORS/CSRF/cookie policy before integration.
+The selected target is Next.js with Supabase Auth, PostgreSQL, and Storage. Public Catalog and article GET routes now use the Supabase Data API when configured, while preserving the existing response shape. The rest of the application still uses its current Next.js API handlers and JSON store; integrate other business flows one at a time.
 
 ```mermaid
 flowchart LR
   Browser[Browser] --> NextUI[Next.js UI]
-  NextUI --> SameOrigin[Same-origin /api/*]
-  SameOrigin --> Proxy[Thin proxy or gateway]
-  Proxy --> Django[Django API and business rules]
-  Django --> Postgres[(PostgreSQL)]
-  Django --> PrivateStorage[Private object storage]
-  Django --> Payment[Payment provider]
+  NextUI --> NextAPI[Existing same-origin read routes]
+  NextAPI --> SupabaseAPI[Supabase Data API with publishable key]
+  SupabaseAPI --> RLS[PostgreSQL + RLS policies]
+  NextUI --> Auth[Supabase Auth integration - next phase]
+  NextAPI --> Storage[Supabase Storage - later file flows]
 ```
 
-Endpoint inventory, example payloads, database mapping, and unresolved decisions are in [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). This target is a proposal until the backend owner confirms it.
+The full Supabase schema includes the marketplace tables, while the first integration milestone is categories, published products, creator profiles, and published articles. Orders, payments, entitlements, memberships, reviews, coupons, seller workflows, and reports remain later milestones. Private product files stay in a private Storage bucket and must be served only after trusted entitlement and quota checks.
+
+The migration, security, and integration details are in [SUPABASE_SETUP.md](SUPABASE_SETUP.md). [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) is retained only as an inventory of current Next.js API routes, not as the selected architecture.

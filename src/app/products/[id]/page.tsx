@@ -1,15 +1,11 @@
 import { notFound } from 'next/navigation';
-import { getCatalogProduct, publishedProducts, getRelatedProducts, toPublicProduct } from '@/data-access/catalog';
+import { findPublicProduct, listPublicRelatedProducts, toPublicProduct } from '@/data-access/catalog';
 import ProductDetailClient from './ProductDetailClient';
 import type { Metadata } from 'next';
 
-export function generateStaticParams() {
-  return publishedProducts().map((product) => ({ id: product.id }));
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const product = getCatalogProduct(id);
+  const product = await findPublicProduct(id);
   return product
     ? {
         title: `${product.title} | DESIGNVAULT`,
@@ -21,10 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const rawProduct = getCatalogProduct(id);
+  const rawProduct = await findPublicProduct(id);
   if (!rawProduct) notFound();
   const product = toPublicProduct(rawProduct);
-  const related = getRelatedProducts(rawProduct, 3).map(toPublicProduct);
+  const related = (await listPublicRelatedProducts(rawProduct, 3)).map(toPublicProduct);
   return <ProductDetailClient product={product} relatedProducts={related} />;
 }
 

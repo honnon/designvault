@@ -22,13 +22,13 @@ Set a long random `DESIGNVAULT_PASSWORD_SALT` and local development credentials 
 - Server authentication, JSON persistence, and private local uploads: `src/server/`
 - PostgreSQL schema and development fixtures: `database/`
 
-The browser calls same-origin endpoints such as `/api/products` and `/api/auth/login`. Most API handlers currently read or write `.data/designvault.json` through `src/server/store.ts`. The PostgreSQL schema is a separate development foundation and is not connected to the running application.
+The browser calls same-origin endpoints such as `/api/products` and `/api/auth/login`. Most API handlers still read or write `.data/designvault.json` through `src/server/store.ts`. Public Catalog, creator, and article GET routes use Supabase when configured and fall back to local seed data otherwise. The older `database/` PostgreSQL schema is not used by the runtime.
 
 ## Implemented and limited features
 
 - Catalog, search, categories, product pages, wishlist, cart, orders, seller/admin routes, reviews, coupons, entitlements, and download-quota checks have Next.js API route handlers.
 - Authentication uses HTTP-only `dv_session` cookies with the server JSON store. A browser-local mock is also available in development and is not production authentication.
-- Public articles are served from static seed data. The article API does not persist edits; article CMS persistence is not implemented.
+- Public articles are served from Supabase when configured, or static seed data in local fallback mode. Article CMS writes are not implemented yet.
 - Payment processing, membership activation, and private file storage are development implementations. Email delivery, payouts, production object storage, and production database persistence are not implemented.
 
 Do not treat the current JSON store, mock payment flow, local file storage, or mock authentication as production infrastructure.
@@ -37,10 +37,8 @@ Do not treat the current JSON store, mock payment flow, local file storage, or m
 
 `DATABASE_PHASE1.md` documents the PostgreSQL schema, development seed, and local setup. The optional `db:setup`, `db:seed`, and `db:verify` scripts use `psql`; they do not migrate the Next.js application from JSON to PostgreSQL.
 
+The selected backend target is Supabase from Next.js. Public Catalog, creator, and article GET routes can read Supabase when configured; other flows still use the JSON-backed API. Versioned migrations, catalog seed data, Auth profile setup, RLS policies, and Storage buckets are in [`supabase/`](supabase/) and documented in [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Apply them to a local Supabase stack and review access policies before using a hosted project.
+
 ## Handoff notes
 
-Before replacing the Next.js API handlers with a separate backend such as Django, agree on endpoint paths, request/response JSON, status codes, cookie/session behavior, and cross-origin/CSRF settings. Keep the frontend's same-origin `/api/*` contract or update its API base URL and authentication handling deliberately.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the current code map and [DATABASE_PHASE1.md](DATABASE_PHASE1.md) for the database foundation.
-
-For the proposed Django handoff, review [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). Its target architecture and API details are drafts until both developers agree.
+The earlier Django proposal is superseded by the selected Supabase direction. [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) remains as an inventory of the existing Next.js API behavior; it is not the active backend architecture. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current code map and [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for schema rollout and feature scope.

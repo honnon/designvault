@@ -1,5 +1,7 @@
 # DESIGNVAULT relational database foundation
 
+> This file documents the original standalone PostgreSQL foundation. The selected Supabase schema replaces its custom user/session/password-reset tables with Supabase Auth and lives under [`supabase/`](supabase/). Do not apply both schemas to the same database.
+
 Phase 1 defines a PostgreSQL relational model and a local-only seed. It does **not** connect the application to PostgreSQL: API routes and `src/server/store.ts` continue to use `.data/designvault.json`. Do not import production data into this development database.
 
 ## ERD
