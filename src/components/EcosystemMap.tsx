@@ -145,8 +145,8 @@ export default function EcosystemMap() {
                         </h4>
                         <div className="text-xs space-y-2 text-[#8E8E93]">
                           <p><strong className="text-white">Định dạng hỗ trợ:</strong><br/>{node.formats.join(', ')}</p>
-                          <p><strong className="text-white">Plugin đề xuất:</strong><br/>{node.plugins.join(', ')}</p>
-                          <p><strong className="text-white">Template khởi động:</strong><br/>{node.templates.join(', ')}</p>
+                          <p><strong className="text-white">Phần bổ trợ đề xuất:</strong><br/>{node.plugins.join(', ')}</p>
+                          <p><strong className="text-white">Mẫu khởi đầu:</strong><br/>{node.templates.join(', ')}</p>
                         </div>
                       </motion.div>
                     )}
@@ -185,8 +185,8 @@ function MobileNode({ node, isActive, onClick }: { node: SoftwareNode, isActive:
           >
             <div className="text-[11px] space-y-1.5 text-[#8E8E93] pt-2 border-t border-[#232328]">
               <p><strong className="text-white">Định dạng:</strong> {node.formats.join(', ')}</p>
-              <p><strong className="text-white">Plugin:</strong> {node.plugins.join(', ')}</p>
-              <p><strong className="text-white">Template:</strong> {node.templates.join(', ')}</p>
+              <p><strong className="text-white">Phần bổ trợ:</strong> {node.plugins.join(', ')}</p>
+              <p><strong className="text-white">Mẫu:</strong> {node.templates.join(', ')}</p>
             </div>
           </motion.div>
         )}

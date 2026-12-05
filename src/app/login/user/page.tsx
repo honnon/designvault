@@ -58,7 +58,7 @@ function UserLoginForm() {
       router.replace(destination);
     } catch {
       setError(isDevelopmentMockAuthEnabled
-        ? 'Không thể hoàn tất đăng nhập DEVELOPMENT. Vui lòng kiểm tra lưu trữ trình duyệt và thử lại.'
+        ? 'Không thể hoàn tất đăng nhập trong môi trường phát triển. Vui lòng kiểm tra bộ nhớ trình duyệt và thử lại.'
         : 'Không thể kết nối để đăng nhập. Vui lòng thử lại.');
     } finally {
       setLoading(false);
@@ -163,7 +163,7 @@ function UserLoginForm() {
 
         {isDevelopmentMockAuthEnabled && (
           <div className="border-t border-[#232328] pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">DEVELOPMENT · TÀI KHOẢN THỬ NGHIỆM</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">MÔI TRƯỜNG PHÁT TRIỂN · TÀI KHOẢN THỬ NGHIỆM</p>
             <button
               type="button"
               disabled={loading}

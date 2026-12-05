@@ -8,11 +8,11 @@ import { WishlistProvider } from "@/context/WishlistContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 
 export const metadata: Metadata = {
-  title: "DESIGNVAULT — Complete Digital Design Resource Marketplace",
-  description: "Nền tảng mua bán tài nguyên thiết kế số độc quyền dành cho Designers, Creative Directors và Agencies. UI Kits, 3D Assets, Typography, Mockups.",
-  keywords: ["Design Assets", "UI Kit", "3D Models", "Typography", "Mockups", "Thiết Kế Giao Diện", "Tài Nguyên Thiết Kế", "Marketplace"],
+  title: "DESIGNVAULT — Sàn tài nguyên thiết kế số",
+  description: "Sàn giao dịch tài nguyên thiết kế số dành cho nhà thiết kế và studio sáng tạo: UI Kit, mô hình 3D, phông chữ và ảnh mockup.",
+  keywords: ["Tài nguyên thiết kế", "UI Kit", "Mô hình 3D", "Phông chữ", "Ảnh mockup", "Thiết kế giao diện", "Sàn tài nguyên"],
   openGraph: {
-    title: "DESIGNVAULT — Complete Digital Design Resource Marketplace",
+    title: "DESIGNVAULT — Sàn tài nguyên thiết kế số",
     description: "Nâng tầm quy trình thiết kế chuyên nghiệp với các bộ tài nguyên số độc quyền.",
     type: "website",
     locale: "vi_VN",

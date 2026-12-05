@@ -41,7 +41,7 @@ function AdminLoginForm() {
     try {
       const result = await login(email.trim(), password, 'admin');
       if (!result.ok) {
-        setError(result.error ?? 'Email hoặc mật khẩu không đúng hoặc tài khoản không có quyền Admin.');
+        setError(result.error ?? 'Email hoặc mật khẩu không đúng hoặc tài khoản không có quyền quản trị.');
         return;
       }
       if (result.user?.role !== 'admin') {
@@ -67,7 +67,7 @@ function AdminLoginForm() {
   return (
     <AuthPageShell title="Xác thực Quản trị viên">
       <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-300">
-        <span>Khu vực giới hạn: <strong>Chỉ dành cho Admin</strong></span>
+        <span>Khu vực giới hạn: <strong>Chỉ dành cho quản trị viên</strong></span>
         <Link href="/login" className="text-white hover:underline">Đổi vai trò</Link>
       </div>
       <p className="mb-5 text-xs leading-5 text-[#A1A1AA]">

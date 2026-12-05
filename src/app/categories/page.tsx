@@ -25,7 +25,7 @@ export default function CategoriesPage() {
     <SiteLayout footer={false} flush currency="vnd" showCurrencyToggle={false}>
       <main className="min-h-screen bg-[#08080A] text-white">
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-36">
-        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">CATEGORIES</p>
+        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">DANH MỤC</p>
         <h1 className="mt-3 font-serif text-5xl font-bold">Khám phá theo danh mục</h1>
         {loading ? (
           <p className="mt-12 text-[#8E8E93]">Đang tải danh mục...</p>

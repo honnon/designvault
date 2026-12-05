@@ -57,7 +57,7 @@ export default function CategoryPage() {
         <Link href="/categories" className="text-xs uppercase tracking-widest text-[#8E8E93] hover:text-white">
           ← Tất cả danh mục
         </Link>
-        <p className="mt-6 text-xs uppercase tracking-widest text-[#06B6D4]">CATEGORY</p>
+        <p className="mt-6 text-xs uppercase tracking-widest text-[#06B6D4]">DANH MỤC</p>
         <h1 className="mt-3 font-serif text-5xl font-bold">{category?.name ?? (loading ? 'Đang tải...' : 'Danh mục')}</h1>
 
         {loading ? (

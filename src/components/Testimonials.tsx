@@ -138,7 +138,7 @@ export default function Testimonials() {
                 ? 'bg-indigo shadow-[0_0_10px_rgba(99,102,241,0.8)] scale-125' 
                 : 'bg-charcoal border border-[#232328] hover:bg-titanium'
             }`}
-            aria-label={`Go to slide ${idx + 1}`}
+            aria-label={`Đến đánh giá số ${idx + 1}`}
           />
         ))}
       </div>

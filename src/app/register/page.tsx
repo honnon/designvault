@@ -137,7 +137,7 @@ function RegisterForm() {
       router.replace(destination);
     } catch {
       setError(isDevelopmentMockAuthEnabled
-        ? 'Không thể tạo tài khoản DEVELOPMENT. Vui lòng kiểm tra lưu trữ trình duyệt và thử lại.'
+        ? 'Không thể tạo tài khoản trong môi trường phát triển. Vui lòng kiểm tra bộ nhớ trình duyệt và thử lại.'
         : 'Không thể kết nối để tạo tài khoản. Vui lòng thử lại.');
     } finally {
       setLoading(false);

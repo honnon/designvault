@@ -58,7 +58,7 @@ function SearchContent({ query }: { query: string }) {
         <h1 className="mt-3 font-serif text-4xl font-bold md:text-5xl">Tìm tài nguyên thiết kế</h1>
         <form onSubmit={submit} className="mt-8 flex max-w-3xl flex-col gap-3 sm:flex-row">
           <label htmlFor="product-search" className="sr-only">Từ khóa tìm kiếm</label>
-          <input id="product-search" type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Tìm template, icon, mockup..." className="field min-w-0 flex-1" />
+          <input id="product-search" type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Tìm mẫu thiết kế, bộ biểu tượng, ảnh mockup..." className="field min-w-0 flex-1" />
           <button className="primary sm:w-auto">Tìm kiếm</button>
         </form>
         <Link href={query ? `/explore?q=${encodeURIComponent(query)}` : '/explore'} className="mt-4 inline-block text-sm text-[#A5B4FC] hover:text-white">

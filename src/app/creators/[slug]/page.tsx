@@ -48,7 +48,7 @@ export default function CreatorPage() {
           ← Khám phá
         </Link>
         {loading ? (
-          <p className="mt-10 text-[#8E8E93]">Đang tải hồ sơ creator...</p>
+          <p className="mt-10 text-[#8E8E93]">Đang tải hồ sơ nhà sáng tạo...</p>
         ) : error ? (
           <div className="mt-10 rounded-2xl border border-rose-500/20 bg-[#121215] p-8 text-center text-rose-400">
             <p>{error}</p>
@@ -56,7 +56,7 @@ export default function CreatorPage() {
         ) : !creator ? (
           <div className="mt-10 rounded-2xl border border-[#232328] bg-[#121215] p-12 text-center">
             <h1 className="font-serif text-3xl font-bold">Không tìm thấy nhà sáng tạo</h1>
-            <p className="mt-3 text-[#8E8E93]">Hồ sơ creator không tồn tại hoặc đã đổi đường dẫn.</p>
+            <p className="mt-3 text-[#8E8E93]">Hồ sơ nhà sáng tạo không tồn tại hoặc đã đổi đường dẫn.</p>
             <Link href="/explore" className="mt-6 inline-block text-sm text-[#A5B4FC] underline">
               Khám phá các sản phẩm khác
             </Link>
@@ -66,7 +66,7 @@ export default function CreatorPage() {
             <div className="mt-6 flex items-center gap-5">
               <img src={creator.avatar} alt={creator.name} className="h-20 w-20 rounded-full object-cover border border-[#232328]" />
               <div>
-                <p className="text-xs uppercase tracking-widest text-[#06B6D4]">CREATOR</p>
+                <p className="text-xs uppercase tracking-widest text-[#06B6D4]">NHÀ SÁNG TẠO</p>
                 <h1 className="mt-2 font-serif text-5xl font-bold">{creator.name}</h1>
                 <p className="mt-2 text-[#8E8E93]">{creator.bio}</p>
               </div>
