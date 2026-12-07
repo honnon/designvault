@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import MagneticButton from '@/components/MagneticButton';
 import type { Product } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -10,13 +11,14 @@ export default function HeroSlider() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [featured, setFeatured] = useState<Product | null>(null);
+  const [featuredImageFailed, setFeaturedImageFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = searchQuery.trim();
-    router.push(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+    router.push(query ? `/explore?q=${encodeURIComponent(query)}` : '/explore');
   };
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export default function HeroSlider() {
       .then((data) => {
         if (!active) return;
         const products = Array.isArray(data.products) ? (data.products as Product[]) : [];
+        setFeaturedImageFailed(false);
         setFeatured(products[0] ?? null);
       })
       .catch((error: unknown) => {
@@ -49,10 +52,10 @@ export default function HeroSlider() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#06B6D4]">DESIGNVAULT</p>
           <h1 className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight text-white sm:text-4xl md:text-5xl">
-            Kho tài nguyên thiết kế để khám phá nhanh
+            Tài nguyên chỉn chu cho những ý tưởng lớn.
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-[#C4C4CC] sm:text-base">
-            Tìm UI Kit, icon, font và mockup theo danh mục. Trang chủ chỉ giữ lối vào ngắn; catalog đầy đủ nằm ở Khám phá.
+            Khám phá UI Kit, icon, font và mockup được tuyển chọn để biến ý tưởng thành sản phẩm sẵn sàng ra mắt.
           </p>
 
           <form onSubmit={submitSearch} role="search" className="mt-6 flex max-w-xl gap-2">
@@ -73,7 +76,7 @@ export default function HeroSlider() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {featured ? (
               <MagneticButton href={`/products/${featured.id}`} className="group relative inline-flex min-h-11 items-center gap-2 overflow-hidden border border-white/80 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-colors duration-300 hover:bg-white hover:text-[#08080A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-6 sm:text-sm">
-                KHÁM PHÁ BỘ TÀI NGUYÊN →
+                XEM TÀI NGUYÊN NỔI BẬT →
               </MagneticButton>
             ) : (
               <MagneticButton href="/explore" className="mt-1 border-2 border-[#FAFAFA] px-8 py-4 text-sm font-semibold uppercase tracking-widest hover:bg-[#FAFAFA] hover:text-[#08080A]">
@@ -90,8 +93,15 @@ export default function HeroSlider() {
         <div className="surface-card overflow-hidden rounded-3xl">
           {featured ? (
             <Link href={`/products/${featured.id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
-              <div className="aspect-[16/10] bg-[#19191F]">
-                <img src={featured.thumbnail} alt={featured.title} className="h-full w-full object-cover" />
+              <div className="relative aspect-[16/10] bg-[#19191F]">
+                {featuredImageFailed || !featured.thumbnail ? (
+                  <div role="img" aria-label={`Ảnh xem trước ${featured.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
+                    <span className="font-display text-4xl font-semibold text-white/80">DV</span>
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-white/45">{featured.category}</span>
+                  </div>
+                ) : (
+                  <Image src={featured.thumbnail} alt={featured.title} fill sizes="(max-width: 1023px) 100vw, 44vw" loading="eager" fetchPriority="high" onError={() => setFeaturedImageFailed(true)} className="object-cover" />
+                )}
               </div>
               <div className="p-5">
                 <p className="text-xs uppercase tracking-[0.16em] text-[#06B6D4]">{featured.category}</p>

@@ -7,6 +7,7 @@ import { useToast } from './ToastContext';
 
 interface CartContextType {
   cart: CartItem[];
+  isHydrated: boolean;
   addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -19,16 +20,20 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     try {
       const storedCart = localStorage.getItem('dv_cart');
       if (storedCart) {
-        setCart(JSON.parse(storedCart));
+        const parsedCart: unknown = JSON.parse(storedCart);
+        if (Array.isArray(parsedCart)) setCart(parsedCart as CartItem[]);
       }
     } catch (e) {
       console.error('Failed to load cart from storage:', e);
+    } finally {
+      setIsHydrated(true);
     }
   }, []);
 
@@ -42,14 +47,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addToCart = (product: Product) => {
-    const existingIndex = cart.findIndex(item => item.product.id === product.id);
-    let updatedCart: CartItem[];
-    if (existingIndex > -1) {
-      updatedCart = [...cart];
-      updatedCart[existingIndex].quantity += 1;
-    } else {
-      updatedCart = [...cart, { product, quantity: 1 }];
-    }
+    const alreadyInCart = cart.some((item) => item.product.id === product.id);
+    const updatedCart = alreadyInCart
+      ? cart.map((item) => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+      : [...cart, { product, quantity: 1 }];
     saveCart(updatedCart);
     toast('success', 'Đã thêm vào giỏ hàng', product.title);
   };
@@ -97,7 +98,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const itemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, getTotals, itemCount }}>
+    <CartContext.Provider value={{ cart, isHydrated, addToCart, removeFromCart, updateQuantity, clearCart, getTotals, itemCount }}>
       {children}
     </CartContext.Provider>
   );

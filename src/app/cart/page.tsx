@@ -7,7 +7,7 @@ import SiteLayout from '@/components/SiteLayout';
 import { useCart } from '@/context/CartContext';
 
 export default function CartPage() {
-  const { cart, itemCount, removeFromCart, updateQuantity, getTotals } = useCart();
+  const { cart, isHydrated, itemCount, removeFromCart, updateQuantity, getTotals } = useCart();
   const totals = getTotals('vnd');
 
   return (
@@ -27,7 +27,12 @@ export default function CartPage() {
           {cart.length > 0 && <p className="text-sm text-[#A1A1AA]">{itemCount} sản phẩm trong giỏ</p>}
         </header>
 
-        {cart.length === 0 ? (
+        {!isHydrated ? (
+          <section role="status" aria-label="Đang khôi phục giỏ hàng" className="space-y-3">
+            {[0, 1].map((item) => <div key={item} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-3 sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:p-4"><div className="aspect-square animate-pulse rounded-xl bg-white/[0.05]" /><div className="flex flex-col justify-center gap-3"><div className="h-3 w-1/4 animate-pulse rounded bg-white/[0.06]" /><div className="h-5 w-3/4 animate-pulse rounded bg-white/[0.06]" /><div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.06]" /></div></div>)}
+            <span className="sr-only">Đang khôi phục giỏ hàng đã lưu...</span>
+          </section>
+        ) : cart.length === 0 ? (
           <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#111115] px-5 py-16 text-center sm:px-10 sm:py-24">
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-52 w-72 -translate-x-1/2 rounded-full bg-[#6366F1]/10 blur-3xl" />
             <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-2xl text-[#C7D2FE]" aria-hidden="true">⌑</div>

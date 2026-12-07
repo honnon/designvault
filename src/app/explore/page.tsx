@@ -185,6 +185,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
             <p className="text-4xl">⌕</p>
             <h2 className="mt-4 text-2xl font-semibold">Không tìm thấy tài nguyên</h2>
             <p className="mt-2 text-[#8E8E93]">Thử từ khóa hoặc danh mục khác.</p>
+            {hasActiveFilters && <button type="button" onClick={clearFilters} className="mt-6 min-h-11 rounded-full border border-white/15 px-5 text-sm text-[#C7D2FE] transition-colors hover:bg-white/[0.06]">Xóa bộ lọc và xem toàn bộ</button>}
           </div>
         )}
       </section>

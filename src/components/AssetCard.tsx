@@ -121,7 +121,7 @@ export default function AssetCard({
           </Link>
           {asset.isFree ? (
             <Link href={`/products/${asset.id}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C7D2FE] transition-colors hover:border-[#818CF8]/60 hover:bg-[#6366F1]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
-              Nhận miễn phí
+              Xem & nhận miễn phí
             </Link>
           ) : (
             <button

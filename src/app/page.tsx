@@ -1,5 +1,3 @@
-﻿'use client';
-
 import SiteLayout from '@/components/SiteLayout';
 import HeroSlider from '@/components/HeroSlider';
 import FeaturedCategories from '@/components/FeaturedCategories';
