@@ -11,9 +11,10 @@ interface HeaderProps {
   variant?: 'default' | 'auth';
   currency?: 'vnd' | 'usd';
   onCurrencyToggle?: () => void;
+  showCurrencyToggle?: boolean;
 }
 
-export default function Header({ onMenuOpen, variant = 'default', currency: currencyOverride, onCurrencyToggle }: HeaderProps) {
+export default function Header({ onMenuOpen, variant = 'default', currency: currencyOverride, onCurrencyToggle, showCurrencyToggle = true }: HeaderProps) {
   const { itemCount } = useCart();
   const { user } = useAuth();
   const { currency: contextCurrency, toggleCurrency } = useCurrency();
@@ -67,14 +68,14 @@ export default function Header({ onMenuOpen, variant = 'default', currency: curr
 
         {!isAuthHeader && (
           <div className="hidden items-center gap-1 lg:flex">
-            <button
+            {showCurrencyToggle && <button
               type="button"
               onClick={onCurrencyToggle ?? toggleCurrency}
               aria-label={`Đổi đơn vị tiền tệ, hiện tại ${currency.toUpperCase()}`}
               className="inline-flex min-h-10 items-center rounded-full border border-white/15 px-2.5 text-[10px] font-mono uppercase text-white transition-colors hover:border-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]"
             >
               {currency}
-            </button>
+            </button>}
             <Link href="/search" aria-label="Tìm kiếm" title="Tìm kiếm" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#C4C4CC] hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
             </Link>

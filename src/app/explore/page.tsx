@@ -29,6 +29,7 @@ function ExploreRoute() {
 
 function ExploreContent({ initialQuery, initialCategory, initialSort }: { initialQuery: string; initialCategory: string; initialSort: SortOption }) {
   const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [software, setSoftware] = useState('Tất cả');
   const [priceModel, setPriceModel] = useState<PriceModel>('all');
@@ -41,16 +42,17 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      fetch('/api/categories').then(async (response) => {
-        if (!response.ok) throw new Error('Không thể tải danh mục.');
-        return response.json();
-      }),
-      fetch('/api/products').then(async (response) => {
-        if (!response.ok) throw new Error('Không thể tải bộ lọc phần mềm.');
-        return response.json();
-      }),
-    ]).then(([categoryData]) => {
+    const timeout = window.setTimeout(() => setDebouncedQuery(query), 250);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/categories', { signal: controller.signal }).then(async (response) => {
+      if (!response.ok) throw new Error('Không thể tải danh mục.');
+      return response.json();
+    }).then((categoryData) => {
+      if (controller.signal.aborted) return;
       const canonicalSet = new Set(['Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups']);
       const names = (categoryData.categories ?? [])
         .filter((item: Category) => item.isActive && canonicalSet.has(item.name))
@@ -60,40 +62,43 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
       if (selectedCategory) setCategory(selectedCategory.name);
       setSoftwareOptions(['Tất cả', 'Figma', 'Adobe Photoshop', 'Adobe Illustrator', 'Web Standard']);
     }).catch((err: unknown) => {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Không thể tải bộ lọc.');
     });
+    return () => controller.abort();
   }, [initialCategory]);
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
     const load = async () => {
       await Promise.resolve();
-      if (!isMounted) return;
+      if (controller.signal.aborted) return;
       setLoading(true);
       setError('');
       const params = new URLSearchParams();
-      if (query.trim()) params.set('query', query.trim());
+      if (debouncedQuery.trim()) params.set('query', debouncedQuery.trim());
       if (category !== 'Tất cả') params.set('category', category);
       if (software !== 'Tất cả') params.set('software', software);
       if (priceModel !== 'all') params.set('priceModel', priceModel);
       if (sort) params.set('sort', sort);
+
       try {
-        const response = await fetch(`/api/products?${params.toString()}`);
+        const response = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal });
         if (!response.ok) throw new Error('Không thể tải danh sách tài nguyên.');
         const data = await response.json();
-        if (isMounted) setProducts(data.products ?? []);
+        if (!controller.signal.aborted) setProducts(Array.isArray(data.products) ? data.products : []);
       } catch (err) {
-        if (isMounted) setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ.');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ.');
       } finally {
-        if (isMounted) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     void load();
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
-  }, [category, priceModel, query, retry, software, sort]);
+  }, [category, debouncedQuery, priceModel, retry, software, sort]);
 
   function clearFilters() {
     setQuery('');
@@ -103,39 +108,45 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
     setSort('featured');
   }
 
+  const hasActiveFilters = Boolean(query.trim()) || category !== 'Tất cả' || software !== 'Tất cả' || priceModel !== 'all' || sort !== 'featured';
+
   return (
     <SiteLayout>
       <section className="site-container">
-        <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="mb-10 flex flex-col justify-between gap-6 border-b border-white/[0.08] pb-8 md:flex-row md:items-end md:pb-10">
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#06B6D4]">DESIGNVAULT MARKETPLACE</p>
-            <h1 className="font-serif text-5xl font-bold md:text-7xl">Khám phá tài nguyên</h1>
-            <p className="mt-4 max-w-2xl text-lg text-[#8E8E93]">Bộ sưu tập tài nguyên số được tuyển chọn cho những dự án sáng tạo đòi hỏi chất lượng cao.</p>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#67D9E8]">DESIGNVAULT MARKETPLACE <span className="px-2 text-white/20">/</span> KHÁM PHÁ</p>
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-[#A1A1AA]">Khám phá những bộ tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn.</p>
           </div>
-          <Link href="/" className="text-sm uppercase tracking-widest text-[#8E8E93] hover:text-white">Về trang chủ →</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center self-start rounded-full border border-white/10 px-4 text-sm text-[#C4C4CC] transition-colors hover:border-white/30 hover:text-white md:self-auto">Về trang chủ <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>
 
-        <div className="mb-10 space-y-4 rounded-2xl border border-[#232328] bg-[#121215]/70 p-4 md:p-6">
+        <div className="mb-6 space-y-4 rounded-2xl border border-white/[0.09] bg-[#111115] p-4 shadow-[0_18px_70px_-44px_rgba(99,102,241,0.55)] sm:p-5 md:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-sm text-[#A5B4FC]" aria-hidden="true">⌕</span>
+            <div><p className="text-sm font-semibold text-white">Lọc kho tài nguyên</p><p className="mt-0.5 text-xs text-[#858590]">Thu hẹp kết quả theo nhu cầu của bạn</p></div>
+          </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label className="sr-only" htmlFor="explore-search">Tìm tài nguyên</label>
-          <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="rounded-xl border border-[#232328] bg-[#08080A] px-5 py-3 text-white outline-none focus:border-[#6366F1]" />
+          <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20" />
           <label className="sr-only" htmlFor="explore-category">Danh mục</label>
-          <select id="explore-category" value={category} onChange={(event) => setCategory(event.target.value)} className="rounded-xl border border-[#232328] bg-[#08080A] px-4 py-3 text-white outline-none">
+          <select id="explore-category" value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
             {categories.map((item) => <option key={item}>{item}</option>)}
           </select>
           <label className="sr-only" htmlFor="explore-software">Phần mềm</label>
-          <select id="explore-software" value={software} onChange={(event) => setSoftware(event.target.value)} className="rounded-xl border border-[#232328] bg-[#08080A] px-4 py-3 text-white outline-none">
+          <select id="explore-software" value={software} onChange={(event) => setSoftware(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
             {softwareOptions.map((item) => <option key={item}>{item}</option>)}
           </select>
           <label className="sr-only" htmlFor="explore-price-model">Loại gói</label>
-          <select id="explore-price-model" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="rounded-xl border border-[#232328] bg-[#08080A] px-4 py-3 text-white outline-none">
+          <select id="explore-price-model" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
             <option value="all">Tất cả</option>
             <option value="free">Miễn phí</option>
             <option value="pro">Gói Pro / VIP</option>
             <option value="premium">Cao cấp</option>
           </select>
           <label className="sr-only" htmlFor="explore-sort">Sắp xếp</label>
-          <select id="explore-sort" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="rounded-xl border border-[#232328] bg-[#08080A] px-4 py-3 text-white outline-none">
+          <select id="explore-sort" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
             <option value="featured">Nổi bật</option>
             <option value="popular">Xu hướng</option>
             <option value="rating">Đánh giá cao</option>
@@ -144,20 +155,26 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
             <option value="price-high">Giá cao đến thấp</option>
           </select>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#232328] pt-4">
-            <p className="text-sm text-[#8E8E93]" aria-live="polite">{loading ? 'Đang cập nhật kết quả...' : `${products.length} tài nguyên`}</p>
-            <button type="button" onClick={clearFilters} className="text-sm text-[#A5B4FC] underline">Xóa bộ lọc</button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+            <p className="text-sm text-[#A1A1AA]" aria-live="polite">{loading ? 'Đang cập nhật kết quả...' : <><strong className="font-semibold text-white">{products.length}</strong> tài nguyên</>}</p>
+            {hasActiveFilters && <button type="button" onClick={clearFilters} className="min-h-10 rounded-lg px-3 text-sm text-[#C7D2FE] transition-colors hover:bg-white/[0.06]">Xóa tất cả bộ lọc</button>}
           </div>
         </div>
 
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-medium text-[#C4C4CC]">{category === 'Tất cả' ? 'Tất cả tài nguyên' : category}</h2>
+          <span className="text-xs text-[#71717A]">Cập nhật theo bộ lọc</span>
+        </div>
+
         {loading ? (
-          <div className="rounded-2xl border border-[#232328] bg-[#121215]/60 py-24 text-center">
-            <p className="text-[#8E8E93]">Đang tải tài nguyên...</p>
+          <div role="status" aria-label="Đang tải tài nguyên" className="resource-grid">
+            {[0, 1, 2, 3].map((item) => <div key={item} className="surface-card overflow-hidden rounded-2xl"><div className="aspect-[4/3] animate-pulse bg-white/[0.04]" /><div className="space-y-3 p-5"><div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.06]" /><div className="h-5 w-4/5 animate-pulse rounded bg-white/[0.06]" /><div className="h-10 w-1/2 animate-pulse rounded-full bg-white/[0.06]" /></div></div>)}
+            <span className="sr-only">Đang tải tài nguyên...</span>
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-rose-500/20 bg-[#121215]/60 py-24 text-center">
-            <p className="text-rose-400">{error}</p>
-            <button onClick={() => setRetry((value) => value + 1)} className="mt-4 text-sm text-[#A5B4FC] underline">Thử lại</button>
+          <div role="alert" className="rounded-2xl border border-rose-400/20 bg-rose-400/[0.04] px-6 py-16 text-center">
+            <p className="font-semibold text-white">Không tải được kho tài nguyên</p><p className="mt-2 text-sm text-rose-200">{error}</p>
+            <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-5 min-h-11 rounded-full border border-white/15 px-5 text-sm text-white transition-colors hover:bg-white/[0.06]">Thử tải lại</button>
           </div>
         ) : products.length > 0 ? (
           <div className="resource-grid">
