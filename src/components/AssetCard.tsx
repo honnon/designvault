@@ -22,6 +22,7 @@ export default function AssetCard({
   gridSpan = 'normal',
   showPrice = true,
 }: AssetCardProps) {
+  const [imageFailed, setImageFailed] = React.useState(false);
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { currency: contextCurrency } = useCurrency();
@@ -48,12 +49,20 @@ export default function AssetCard({
       data-cursor="XEM"
     >
       <Link href={`/products/${asset.id}`} className={`relative block w-full overflow-hidden ${aspectRatioClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]`}>
-        <img
-          src={asset.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80'}
-          alt={asset.title}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
+        {imageFailed ? (
+          <div role="img" aria-label={`Ảnh xem trước ${asset.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] p-6 text-center">
+            <span className="font-serif text-3xl font-bold text-white/80">DV</span>
+            <span className="max-w-full text-xs uppercase tracking-[0.18em] text-white/45">{asset.categoryTag || asset.category || 'DesignVault'}</span>
+          </div>
+        ) : (
+          <img
+            src={asset.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80'}
+            alt={asset.title}
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#121215] via-transparent to-transparent opacity-80" />
       </Link>
 
@@ -96,7 +105,11 @@ export default function AssetCard({
           <Link href={`/products/${asset.id}`} className="inline-flex min-h-10 items-center rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold uppercase tracking-wider text-[#08080A] hover:bg-[#6366F1] hover:text-white">
             Xem Chi Tiết
           </Link>
-          {!asset.isFree && (
+          {asset.isFree ? (
+            <Link href={`/products/${asset.id}`} className="inline-flex min-h-10 items-center rounded-full border border-[#818CF8]/70 px-4 text-xs font-semibold uppercase tracking-wider text-[#C7D2FE] hover:bg-[#6366F1]/15">
+              Tải miễn phí
+            </Link>
+          ) : (
             <button
               type="button"
               onClick={() => addToCart(asset)}

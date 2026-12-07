@@ -10,7 +10,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Set a long random `DESIGNVAULT_PASSWORD_SALT` and local development credentials in `.env.local` before using the server authentication API. `.env.local` and `.data/` must not be committed.
+For Supabase mode, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The local JSON fallback also needs a random `DESIGNVAULT_PASSWORD_SALT` and development credentials. `.env.local` and `.data/` must not be committed.
 
 ## Current architecture
 
@@ -22,22 +22,22 @@ Set a long random `DESIGNVAULT_PASSWORD_SALT` and local development credentials 
 - Server authentication, JSON persistence, and private local uploads: `src/server/`
 - PostgreSQL schema and development fixtures: `database/`
 
-The browser calls same-origin endpoints such as `/api/products` and `/api/auth/login`. Most API handlers still read or write `.data/designvault.json` through `src/server/store.ts`. Public Catalog, creator, and article GET routes use Supabase when configured and fall back to local seed data otherwise. The older `database/` PostgreSQL schema is not used by the runtime.
+The browser calls same-origin endpoints such as `/api/products` and `/api/auth/login`. With Supabase credentials configured, Auth/Profile and the buyer, seller, admin, Catalog, content, and Storage APIs use the cookie-backed Supabase session and RLS. Without Supabase credentials, local development retains `.data/designvault.json` as a fallback. The older `database/` PostgreSQL schema is not used by the hosted runtime.
 
 ## Implemented and limited features
 
 - Catalog, search, categories, product pages, wishlist, cart, orders, seller/admin routes, reviews, coupons, entitlements, and download-quota checks have Next.js API route handlers.
-- Authentication uses HTTP-only `dv_session` cookies with the server JSON store. A browser-local mock is also available in development and is not production authentication.
-- Public articles are served from Supabase when configured, or static seed data in local fallback mode. Article CMS writes are not implemented yet.
-- Payment processing, membership activation, and private file storage are development implementations. Email delivery, payouts, production object storage, and production database persistence are not implemented.
+- Authentication uses Supabase Auth through `@supabase/ssr`; role and lock state come from `public.profiles`, never client metadata. A browser-local mock remains only when Supabase is not configured.
+- Orders, coupon application, entitlements, quota-checked downloads, reviews, seller applications/products, reports, and admin operations have Supabase-backed routes. Admin pages show the active data source and warn when a worktree is using local JSON/static fallback; the Admin overview also reports API/database failures rather than presenting missing responses as zero counts.
+- Checkout intentionally records a pending order and item snapshots only. It does not create payment rows or grant paid entitlements. Membership tables/plans remain in the schema for future use, but membership purchases and seller payouts are deferred.
 
-Do not treat the current JSON store, mock payment flow, local file storage, or mock authentication as production infrastructure.
+Do not treat the current JSON store, unused payment-provider stubs, local file storage, or mock authentication as production infrastructure.
 
 ## Database foundation
 
 `DATABASE_PHASE1.md` documents the PostgreSQL schema, development seed, and local setup. The optional `db:setup`, `db:seed`, and `db:verify` scripts use `psql`; they do not migrate the Next.js application from JSON to PostgreSQL.
 
-The selected backend target is Supabase from Next.js. Public Catalog, creator, and article GET routes can read Supabase when configured; other flows still use the JSON-backed API. Versioned migrations, catalog seed data, Auth profile setup, RLS policies, and Storage buckets are in [`supabase/`](supabase/) and documented in [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Apply them to a local Supabase stack and review access policies before using a hosted project.
+The active backend is Supabase from Next.js. All nine migrations are applied to the linked hosted project and local Supabase stack. Read-only verification confirmed 19 tables with RLS enabled, 49 public policies, 15 Storage policies, and the download-count trigger. Download quota is recorded only after Storage confirms the private file is available. Checkout creates pending orders/item snapshots without creating payment rows or granting entitlements. Hosted data currently includes one admin profile and the seeded catalog; it has no orders or uploaded product files yet. A local end-to-end check passed for private upload, free claim, and download. See [`supabase/`](supabase/) and [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for the current schema and rollout state.
 
 ## Handoff notes
 

@@ -4,6 +4,10 @@ export interface AuthResult {
   ok: boolean;
   user?: User;
   error?: string;
+  message?: string;
+  needsEmailConfirmation?: boolean;
+  cooldownSeconds?: number;
+  code?: string;
 }
 
 interface StoredUser {
@@ -17,7 +21,20 @@ interface MockAuthState {
 }
 
 export const DEVELOPMENT_MOCK_AUTH_KEY = 'designvault:development-mock-auth';
-export const isDevelopmentMockAuthEnabled = process.env.NODE_ENV === 'development';
+export const isLocalJsonAuthEnabled = process.env.NODE_ENV === 'development'
+  && process.env.NEXT_PUBLIC_ENABLE_LOCAL_JSON_AUTH === 'true';
+export const hasSupabaseAuthConfig = Boolean(
+  !isLocalJsonAuthEnabled
+  && process.env.NEXT_PUBLIC_SUPABASE_URL
+  && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
+const hasAnySupabaseAuthConfig = Boolean(
+  !isLocalJsonAuthEnabled
+  && (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+);
+export const isDevelopmentMockAuthEnabled = process.env.NODE_ENV === 'development'
+  && process.env.NEXT_PUBLIC_ENABLE_DEVELOPMENT_MOCK_AUTH === 'true'
+  && !hasAnySupabaseAuthConfig;
 export const DEMO_EMAIL = 'demo@designvault.dev';
 export const DEMO_PASSWORD = 'DemoPass123!';
 const returnToOrigin = 'https://designvault.invalid';

@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import RequireAuth from '@/components/RequireAuth';
 import type { Order } from '@/types';
-import { UI_STRINGS } from '@/constants/ui-strings';
 
 export default function OrdersPage() {
   return (
@@ -18,6 +17,17 @@ function OrdersContent() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cancellingOrderId,setCancellingOrderId]=useState<string|null>(null);
+
+  async function cancelOrder(order:Order){
+    setError('');setCancellingOrderId(order.id);
+    try{
+      const response=await fetch(`/api/orders/${encodeURIComponent(order.id)}`,{method:'DELETE',credentials:'include'});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error??'Không thể hủy đơn hàng.');
+      setOrders((current)=>current.map((item)=>item.id===order.id?{...item,status:'cancelled',paymentStatus:'failed'}:item));
+    }catch(cause){setError(cause instanceof Error?cause.message:'Không thể hủy đơn hàng.');}
+    finally{setCancellingOrderId(null);}
+  }
 
   useEffect(() => {
     fetch('/api/orders', { credentials: 'include' })
@@ -36,7 +46,7 @@ function OrdersContent() {
       <section className="mx-auto max-w-5xl px-6 pb-24 pt-36">
         <h1 className="font-serif text-5xl font-bold">Đơn hàng</h1>
         <p className="mt-3 text-[#8E8E93]">Lịch sử giao dịch và chi tiết snapshot tài nguyên đã thanh toán.</p>
-        <p className="mt-3 text-xs uppercase tracking-widest text-amber-300">{UI_STRINGS.mockPaymentDevelopment}</p>
+        <p className="mt-3 text-sm text-[#8E8E93]">Đơn ở trạng thái chờ thanh toán chưa được tính là đã thanh toán. Bạn có thể hủy đơn đang chờ.</p>
 
         {loading ? (
           <p className="mt-12 text-[#8E8E93]">Đang tải lịch sử đơn hàng...</p>
@@ -52,10 +62,10 @@ function OrdersContent() {
           <div className="mt-10 space-y-6">
             {orders.map((order) => {
               const paymentState = order.paymentStatus ?? order.status;
-              const statusLabel = paymentState === 'paid' || paymentState === 'completed'
-                ? 'Thanh toán mô phỏng thành công'
-                : paymentState === 'failed' ? 'Thanh toán thất bại' : 'Đang chờ thanh toán';
-              const statusStyle = paymentState === 'paid' || paymentState === 'completed'
+              const statusLabel = order.status === 'cancelled' ? 'Đã hủy' : paymentState === 'paid' || paymentState === 'completed'
+                ? 'Đã thanh toán'
+                : order.status === 'failed' || paymentState === 'failed' ? 'Thanh toán thất bại' : 'Đang chờ thanh toán';
+              const statusStyle = order.status === 'cancelled' ? 'border-gray-400/30 bg-gray-400/10 text-gray-300' : paymentState === 'paid' || paymentState === 'completed'
                 ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-400'
                 : paymentState === 'failed' ? 'border-rose-400/30 bg-rose-400/10 text-rose-400'
                   : 'border-amber-400/30 bg-amber-400/10 text-amber-300';
@@ -79,8 +89,15 @@ function OrdersContent() {
                       {statusLabel}
                     </span>
                     <span className="text-xs text-[#8E8E93]">{order.paymentMethod}</span>
+                    {order.status==='pending'&&paymentState==='pending'&&<button disabled={cancellingOrderId===order.id} onClick={()=>void cancelOrder(order)} className="rounded-full border border-rose-400/40 px-3 py-1 text-xs text-rose-300 disabled:opacity-50">{cancellingOrderId===order.id?'Đang hủy...':'Hủy đơn'}</button>}
                   </div>
                 </div>
+                {order.payments?.length ? (
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#8E8E93]">
+                    <span>Nhà cung cấp: {order.payments[0].provider}</span>
+                    <span>Trạng thái payment: {order.payments[0].status}</span>
+                  </div>
+                ) : null}
 
                 <div className="mt-4 divide-y divide-[#232328]/60">
                   {order.items.map((item, index) => (

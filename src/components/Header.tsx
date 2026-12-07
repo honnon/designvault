@@ -65,12 +65,7 @@ export default function Header({ onMenuOpen, variant = 'default', currency: curr
           </nav>
         )}
 
-        {isAuthHeader ? (
-          <nav aria-label="Điều hướng tài khoản" className="flex items-center gap-3 sm:gap-5">
-            <Link href="/explore" className="inline-flex min-h-11 items-center text-sm text-[#B0B0B8] hover:text-white">Khám phá</Link>
-            <Link href="/pricing" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-semibold text-black hover:bg-[#A5B4FC] sm:text-sm">Xem bảng giá</Link>
-          </nav>
-        ) : (
+        {!isAuthHeader && (
           <div className="hidden items-center gap-1 lg:flex">
             <button
               type="button"

@@ -21,9 +21,10 @@ export default defineConfig({
     env: {
       ...process.env,
       DESIGNVAULT_PLAYWRIGHT_MODE: process.env.DESIGNVAULT_PLAYWRIGHT_MODE ?? 'true',
+      NEXT_PUBLIC_ENABLE_DEVELOPMENT_MOCK_AUTH: 'true',
+      NEXT_PUBLIC_ENABLE_LOCAL_JSON_AUTH: 'true',
       DESIGNVAULT_PASSWORD_SALT: process.env.DESIGNVAULT_PASSWORD_SALT ?? 'qa-browser-salt-2026',
       DESIGNVAULT_ADMIN_PASSWORD: process.env.DESIGNVAULT_ADMIN_PASSWORD ?? 'AdminPass123!',
-      DESIGNVAULT_DATA_DIR: path.join(process.cwd(), '.data-playwright'),
     },
   },
 });

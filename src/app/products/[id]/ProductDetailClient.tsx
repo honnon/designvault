@@ -33,7 +33,9 @@ export default function ProductDetailClient({
   const [freeClaimMessage, setFreeClaimMessage] = useState('');
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const [canReview, setCanReview] = useState(false);
+  const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
   const router = useRouter();
   const related = relatedProducts;
 
@@ -55,6 +57,27 @@ export default function ProductDetailClient({
       });
     return () => { active = false; };
   }, [product.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (authLoading) return () => { active = false; };
+    if (!user) {
+      return () => { active = false; };
+    }
+
+    fetch('/api/entitlements', { credentials: 'include' })
+      .then((response) => {
+        if (!response.ok) throw new Error('Không thể xác nhận quyền sở hữu tài nguyên.');
+        return response.json();
+      })
+      .then((data) => {
+        if (active) setCanReview(Array.isArray(data.entitlements) && data.entitlements.some((item: { productId?: string }) => item.productId === product.id));
+      })
+      .catch(() => { if (active) setCanReview(false); })
+      .finally(() => { if (active) setReviewEligibilityLoading(false); });
+
+    return () => { active = false; };
+  }, [authLoading, product.id, user]);
 
   useEffect(() => {
     rememberProduct(product.id);
@@ -140,7 +163,7 @@ export default function ProductDetailClient({
             </div>
             {freeClaimMessage && <p role="alert" className="mt-3 text-sm text-rose-400">{freeClaimMessage}</p>}
             <div className="mt-10 grid grid-cols-2 gap-5 border-t border-[#232328] pt-6 text-sm">
-              <Meta label="Nhà sáng tạo" value={product.creator.name} /><Meta label="Phiên bản" value={product.version} /><Meta label="Dung lượng" value={product.fileSize} /><Meta label="Giấy phép" value={product.license} />
+              <Meta label="Nhà sáng tạo" value={product.creator.name} /><Meta label="Phiên bản" value={product.version} /><Meta label="Dung lượng" value={product.fileSize} /><Meta label="Giấy phép" value={product.license === 'Commercial License' ? 'Bản quyền thương mại' : product.license} />
             </div>
           </div>
         </div>
@@ -152,7 +175,9 @@ export default function ProductDetailClient({
         <section className="mt-20 max-w-4xl">
           <h2 className="font-serif text-3xl font-bold">Đánh giá ({reviews.length})</h2>
           <div className="mt-6 space-y-4">{reviewLoading ? <p className="text-[#8E8E93]">Đang tải đánh giá...</p> : reviewLoadError ? <p role="alert" className="text-rose-400">{reviewLoadError}</p> : reviews.map((review) => <article key={review.id} className="rounded-2xl border border-[#232328] bg-[#121215] p-5"><div className="flex justify-between"><strong>{review.userName}</strong><span className="text-amber-300">{'★'.repeat(review.rating)}</span></div><p className="mt-3 text-[#8E8E93]">{review.comment}</p></article>)}{!reviewLoading && !reviewLoadError && !reviews.length && <p className="text-[#8E8E93]">Chưa có đánh giá được duyệt.</p>}</div>
-            {user && (
+            {authLoading || (Boolean(user) && reviewEligibilityLoading) ? (
+              <p className="mt-8 text-sm text-[#8E8E93]" role="status">Đang kiểm tra quyền gửi đánh giá...</p>
+            ) : user && canReview ? (
               <div className="mt-8 rounded-2xl border border-[#232328] bg-[#121215] p-5">
                 <label className="block text-sm">
                   Đánh giá của bạn
@@ -170,6 +195,10 @@ export default function ProductDetailClient({
                   {reviewSubmitting ? 'Đang gửi...' : 'Gửi đánh giá'}
                 </button>
               </div>
+            ) : (
+              <p className="mt-8 rounded-xl border border-[#232328] bg-[#121215] p-4 text-sm text-[#A1A1AA]">
+                {user ? 'Bạn cần sở hữu tài nguyên này để gửi đánh giá.' : <> <Link className="text-white underline underline-offset-4" href={`/login?returnTo=${encodeURIComponent(`/products/${product.id}`)}`}>Đăng nhập</Link> và sở hữu tài nguyên này để gửi đánh giá.</>}
+              </p>
             )}
 
         </section>

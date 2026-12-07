@@ -26,6 +26,19 @@ type Tab =
   | 'transactions'
   | 'analytics';
 
+async function readAdminResource<T extends object>(endpoint: string): Promise<T> {
+  const response = await fetch(endpoint, { credentials: 'include', cache: 'no-store' });
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+      ? data.error
+      : `Yêu cầu ${endpoint} thất bại (${response.status}).`;
+    throw new Error(detail);
+  }
+  if (!data || typeof data !== 'object') throw new Error(`API ${endpoint} trả dữ liệu không hợp lệ.`);
+  return data as T;
+}
+
 export default function AdminPage() {
   return (
     <RequireAuth>
@@ -40,12 +53,18 @@ function AdminContent() {
 
   // Data states
   const [products, setProducts] = useState<Product[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<Product[] | null>(null);
+  const [catalogLoadError, setCatalogLoadError] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [sellerApps, setSellerApps] = useState<SellerApplication[]>([]);
   const [reports, setReports] = useState<ViolationReport[]>([]);
+  const [adminDataSource, setAdminDataSource] = useState<'supabase' | 'json-store' | null>(null);
+  const [adminDataError, setAdminDataError] = useState('');
+  const [adminDataReloadKey, setAdminDataReloadKey] = useState(0);
+  const paidOrders = useMemo(() => orders.filter((order) => order.paymentStatus === 'paid' || (!order.paymentStatus && order.status === 'completed')), [orders]);
 
   // UI / Action states
   const [query, setQuery] = useState('');
@@ -69,27 +88,59 @@ function AdminContent() {
   useEffect(() => {
     if (user?.role !== 'admin') return;
 
+    let active = true;
     Promise.all([
-      fetch('/api/admin/products').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/admin/orders').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/admin/users').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/categories').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/membership/plans').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/admin/seller-applications').then((r) => r.json()).catch(() => ({})),
-      fetch('/api/admin/reports').then((r) => r.json()).catch(() => ({})),
+      readAdminResource<{ products?: Product[] }>('/api/admin/products'),
+      readAdminResource<{ orders?: Order[] }>('/api/admin/orders'),
+      readAdminResource<{ users?: User[] }>('/api/admin/users'),
+      readAdminResource<{ categories?: Category[]; source?: string }>('/api/admin/categories'),
+      readAdminResource<{ plans?: MembershipPlan[] }>('/api/membership/plans'),
+      readAdminResource<{ applications?: SellerApplication[] }>('/api/admin/seller-applications'),
+      readAdminResource<{ reports?: ViolationReport[] }>('/api/admin/reports'),
     ])
       .then(([prodRes, orderRes, userRes, catRes, planRes, appRes, repRes]) => {
-        setProducts(Array.isArray(prodRes.products) ? prodRes.products : []);
-        setOrders(Array.isArray(orderRes.orders) ? orderRes.orders : []);
-        setUsers(Array.isArray(userRes.users) ? userRes.users : []);
-        setCategories(Array.isArray(catRes.categories) ? catRes.categories : []);
-        setPlans(Array.isArray(planRes.plans) ? planRes.plans : []);
-        setSellerApps(Array.isArray(appRes.applications) ? appRes.applications : []);
-        setReports(Array.isArray(repRes.reports) ? repRes.reports : []);
+        if (!Array.isArray(prodRes.products) || !Array.isArray(orderRes.orders)
+          || !Array.isArray(userRes.users) || !Array.isArray(catRes.categories)
+          || !Array.isArray(planRes.plans) || !Array.isArray(appRes.applications)
+          || !Array.isArray(repRes.reports)) {
+          throw new Error('Một API quản trị trả về thiếu danh sách dữ liệu. Hãy thử tải lại.');
+        }
+        if (catRes.source !== 'supabase' && catRes.source !== 'json-store') {
+          throw new Error('API danh mục không xác nhận được nguồn dữ liệu. Hãy kiểm tra cấu hình Supabase.');
+        }
+        if (!active) return;
+        setProducts(prodRes.products);
+        setOrders(orderRes.orders);
+        setUsers(userRes.users);
+        setCategories(catRes.categories);
+        setPlans(planRes.plans);
+        setSellerApps(appRes.applications);
+        setReports(repRes.reports);
+        setAdminDataSource(catRes.source);
+        setAdminDataError('');
       })
-      .catch(() => setMessage({ text: 'Không thể tải toàn bộ dữ liệu quản trị.', type: 'error' }))
-      .finally(() => setLoading(false));
-  }, [user]);
+      .catch((error: unknown) => {
+        if (active) setAdminDataError(error instanceof Error ? error.message : 'Không thể tải dữ liệu quản trị.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [user?.id, user?.role, adminDataReloadKey]);
+
+  useEffect(() => {
+    if (user?.role !== 'admin') return;
+    let active = true;
+    fetch('/api/products')
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !Array.isArray(data.products)) throw new Error('Catalog chưa sẵn sàng.');
+        if (active) {
+          setCatalogProducts(data.products);
+          setCatalogLoadError(false);
+        }
+      })
+      .catch(() => { if (active) setCatalogLoadError(true); });
+    return () => { active = false; };
+  }, [user?.role]);
 
   // Derived filterings
   const filteredUsers = useMemo(() => {
@@ -113,7 +164,7 @@ function AdminContent() {
             Trang này chỉ dành riêng cho tài khoản Quản trị viên (Admin). Bạn không có quyền xem hoặc thao tác tại đây.
           </p>
           <Link
-            href="/login/admin"
+            href="/login?returnTo=%2Fadmin"
             className="mt-6 inline-block rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500"
           >
             Đăng nhập tài khoản Quản trị
@@ -291,6 +342,9 @@ function AdminContent() {
             <p className="mt-1 text-sm text-[#8E8E93]">
               Xin chào, <strong>{user?.name}</strong> ({user?.email}) · Quyền: <span className="uppercase text-amber-400">Admin</span>
             </p>
+            {adminDataSource && <p className={`mt-2 text-xs font-medium ${adminDataSource === 'supabase' ? 'text-emerald-300' : 'text-amber-300'}`}>
+              Nguồn dữ liệu: {adminDataSource === 'supabase' ? 'Supabase PostgreSQL' : 'JSON cục bộ'}
+            </p>}
           </div>
           <div className="flex items-center gap-3">
             <Link
@@ -301,6 +355,12 @@ function AdminContent() {
             </Link>
           </div>
         </div>
+
+        {adminDataSource === 'json-store' && (
+          <div role="alert" className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
+            Trang quản trị đang dùng JSON cục bộ trong worktree này. Dữ liệu và thao tác chưa được lưu vào Supabase; hãy kiểm tra `.env.local` của đúng worktree rồi khởi động lại ứng dụng.
+          </div>
+        )}
 
         {/* Global Notifications */}
         {message && (
@@ -346,6 +406,17 @@ function AdminContent() {
 
         {loading ? (
           <div className="mt-16 text-center text-sm text-[#8E8E93]">Đang tải dữ liệu quản trị...</div>
+        ) : adminDataError ? (
+          <div className="mt-8 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
+            <p role="alert" className="text-sm text-rose-300">Không thể xác nhận dữ liệu quản trị từ API: {adminDataError}</p>
+            <button
+              type="button"
+              onClick={() => { setAdminDataError(''); setLoading(true); setAdminDataReloadKey((value) => value + 1); }}
+              className="mt-4 rounded-lg border border-rose-400/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/10"
+            >
+              Tải lại dữ liệu
+            </button>
+          </div>
         ) : (
           <div className="mt-8">
             {/* 1. OVERVIEW */}
@@ -354,11 +425,11 @@ function AdminContent() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {[
                     ['Tổng người dùng', users.length, 'Người dùng đã đăng ký', 'text-indigo-400'],
-                    ['Tài nguyên số', products.length, 'Tài nguyên 4 nhóm chính', 'text-emerald-400'],
-                    ['Đơn hàng hoàn tất', orders.length, 'Giao dịch thành công', 'text-cyan-400'],
+                    ['Tài nguyên số', catalogProducts === null ? '—' : catalogProducts.length, catalogLoadError ? 'Catalog hiện chưa tải được' : 'Tổng tài nguyên trong Catalog', 'text-emerald-400'],
+                    ['Đơn hàng hoàn tất', paidOrders.length, 'Giao dịch đã thanh toán', 'text-cyan-400'],
                     [
                       'Tổng doanh thu',
-                      `${orders.reduce((sum, item) => sum + item.totalVnd, 0).toLocaleString('vi-VN')}₫`,
+                      `${paidOrders.reduce((sum, item) => sum + item.totalVnd, 0).toLocaleString('vi-VN')}₫`,
                       'Doanh thu thuần marketplace',
                       'text-amber-400',
                     ],
@@ -407,11 +478,11 @@ function AdminContent() {
                     <h3 className="text-lg font-semibold text-white">Cấu trúc 4 Nhóm Tài Nguyên</h3>
                     <div className="mt-4 grid grid-cols-2 gap-3">
                       {(['Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups'] as const).map((cat) => {
-                        const count = products.filter((p) => p.category === cat).length;
+                        const count = catalogProducts?.filter((p) => p.category === cat).length;
                         return (
                           <div key={cat} className="rounded-xl border border-[#232328] bg-[#18181D] p-3">
                             <p className="text-xs text-[#8E8E93]">{cat}</p>
-                            <p className="mt-1 text-xl font-bold text-white">{count} files</p>
+                            <p className="mt-1 text-xl font-bold text-white">{count === undefined ? '—' : `${count} tài nguyên`}</p>
                           </div>
                         );
                       })}
@@ -841,7 +912,7 @@ function AdminContent() {
                     <tr>
                       <th className="pb-3">Mã đơn</th>
                       <th className="pb-3">Người mua</th>
-                      <th className="pb-3">Phương thức</th>
+                      <th className="pb-3">Payment / mã giao dịch</th>
                       <th className="pb-3">Trạng thái</th>
                       <th className="pb-3">Ngày tạo</th>
                       <th className="pb-3 text-right">Tổng tiền</th>
@@ -855,10 +926,13 @@ function AdminContent() {
                           <p className="font-medium text-white">{o.userName}</p>
                           <p className="text-xs text-[#8E8E93]">{o.userEmail}</p>
                         </td>
-                        <td className="py-4 text-xs uppercase text-[#A5B4FC]">{o.paymentMethod}</td>
+                        <td className="py-4 text-xs text-[#A5B4FC]">
+                          <p className="uppercase">{o.payments?.[0]?.provider ?? o.paymentMethod}</p>
+                          <p className="mt-1 text-[#8E8E93]">{o.payments?.[0]?.status ?? 'Chưa có payment record'}</p>
+                        </td>
                         <td className="py-4">
-                          <span className="inline-flex rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold text-emerald-400">
-                            {o.status}
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${o.paymentStatus==='paid'||(!o.paymentStatus&&o.status==='completed')?'bg-emerald-500/20 text-emerald-400':o.status==='pending'?'bg-amber-400/20 text-amber-300':'bg-gray-500/20 text-gray-300'}`}>
+                            {o.paymentStatus==='paid'||(!o.paymentStatus&&o.status==='completed')?'Đã thanh toán':o.status==='pending'?'Chờ thanh toán':o.status==='cancelled'?'Đã hủy':'Thất bại'}
                           </span>
                         </td>
                         <td className="py-4 text-xs text-[#8E8E93]">
@@ -884,9 +958,9 @@ function AdminContent() {
                     <div className="rounded-xl border border-[#232328] bg-[#18181D] p-5">
                       <p className="text-xs text-[#8E8E93]">Giá trị đơn hàng trung bình (AOV)</p>
                       <p className="mt-2 text-2xl font-bold text-white">
-                        {orders.length
+                        {paidOrders.length
                           ? `${Math.round(
-                              orders.reduce((sum, o) => sum + o.totalVnd, 0) / orders.length
+                              paidOrders.reduce((sum, o) => sum + o.totalVnd, 0) / paidOrders.length
                             ).toLocaleString('vi-VN')}₫`
                           : '0₫'}
                       </p>

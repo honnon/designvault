@@ -70,6 +70,9 @@ function AdminLoginForm() {
         <span>Khu vực giới hạn: <strong>Chỉ dành cho Admin</strong></span>
         <Link href="/login" className="text-white hover:underline">Đổi vai trò</Link>
       </div>
+      <p className="mb-5 text-xs leading-5 text-[#A1A1AA]">
+        Tài khoản Admin phải tồn tại trong Supabase Auth và có vai trò <code>admin</code> trong hồ sơ. Các biến <code>DESIGNVAULT_ADMIN_*</code> chỉ dùng cho JSON store cục bộ.
+      </p>
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <div>

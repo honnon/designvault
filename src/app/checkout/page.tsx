@@ -7,7 +7,6 @@ import Header from '@/components/Header';
 import RequireAuth from '@/components/RequireAuth';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { UI_STRINGS } from '@/constants/ui-strings';
 
 export default function CheckoutPage() {
   return (
@@ -23,7 +22,6 @@ function CheckoutContent() {
   const router = useRouter();
   const totals = getTotals('vnd');
 
-  const [method, setMethod] = useState('mock-card');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -97,13 +95,12 @@ function CheckoutContent() {
         credentials: 'include',
         body: JSON.stringify({
           productIds: cart.flatMap(({ product, quantity }) => Array.from({ length: quantity }, () => product.id)),
-          paymentMethod: method,
           couponCode: appliedCoupon?.code,
         }),
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error ?? 'Thanh toán thất bại.');
+        setError(data.error ?? 'Không thể tạo đơn hàng.');
         setLoading(false);
         return;
       }
@@ -133,23 +130,18 @@ function CheckoutContent() {
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-5xl px-6 pb-24 pt-36">
-        <h1 className="font-serif text-5xl font-bold">Thanh toán</h1>
-        <p className="mt-3 text-sm text-amber-300">{UI_STRINGS.mockPaymentDevelopment}</p>
+        <h1 className="font-serif text-5xl font-bold">Tạo đơn hàng</h1>
+        <p className="mt-3 text-sm text-amber-300">
+          Đơn sẽ được lưu ở trạng thái chờ. Website hiện chưa xử lý thanh toán và chưa cấp quyền tải tài nguyên.
+        </p>
         <form onSubmit={submit} className="mt-10 grid gap-8 lg:grid-cols-[1fr_0.8fr]">
           <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
             <h2 className="text-xl font-semibold">Thông tin khách hàng</h2>
             <input value={user?.name ?? ''} readOnly aria-label="Họ tên" className="field mt-5" />
             <input value={user?.email ?? ''} readOnly aria-label="Email" className="field mt-4" />
-            <label className="mt-6 block text-sm text-[#8E8E93]">
-              Phương thức thanh toán
-              <select value={method} onChange={(e) => setMethod(e.target.value)} className="field mt-2">
-                <option value="mock-card">Mock Card (thành công)</option>
-                <option value="fail">Mock Failure (kiểm thử)</option>
-              </select>
-            </label>
             {error && <p className="mt-5 text-sm text-rose-400">{error}</p>}
             <button disabled={loading} className="primary mt-8">
-              {loading ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
+              {loading ? 'Đang tạo đơn...' : 'Tạo đơn chờ'}
             </button>
           </div>
 

@@ -1,6 +1,8 @@
 type SupabaseConfig = { url: string; publishableKey: string };
 
 export function getSupabaseConfig(): SupabaseConfig | null {
+  if (process.env.DESIGNVAULT_PLAYWRIGHT_MODE === 'true') return null;
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 

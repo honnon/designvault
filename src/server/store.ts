@@ -47,7 +47,7 @@ const defaultMembershipPlans: MembershipPlan[] = [
   { id: 'studio', name: 'Studio', priceVnd: 299000, priceUsd: 12, downloadLimit: 200, description: 'Dành cho Agency, Studio và doanh nghiệp cần tài nguyên thương mại không giới hạn', active: true, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
 ];
 
-const dataDir = process.env.DESIGNVAULT_DATA_DIR ?? path.join(process.cwd(), '.data');
+const dataDir = process.env.DESIGNVAULT_PLAYWRIGHT_MODE === 'true' ? '.data-playwright' : '.data';
 const dataFile = path.join(dataDir, 'designvault.json');
 const getPasswordSalt = () => {
   const salt = process.env.DESIGNVAULT_PASSWORD_SALT;
@@ -192,7 +192,8 @@ function normalizeCouponCode(value: string) { return value.trim().toUpperCase();
 function slugify(value: string) { return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
 export function publicUser(user: User): User {
-  const { password: _password, ...safe } = user;
+  const safe = { ...user };
+  delete safe.password;
   return safe;
 }
 
@@ -202,6 +203,12 @@ export const store = {
   getUserByEmail(email: string) { const user = load().users.find((entry) => entry.email.toLowerCase() === email.toLowerCase()); return user; },
   getUser(id: string) { return load().users.find((user) => user.id === id); },
   publicUser,
+  updateUserProfile(userId: string, updates: { name?: string; avatar?: string }) {
+    const data=load();const user=data.users.find((item)=>item.id===userId);if(!user)return undefined;
+    if(updates.name!==undefined)user.name=updates.name;
+    if(updates.avatar!==undefined)user.avatar=updates.avatar;
+    save(data);return publicUser(user);
+  },
   createUser(input: Omit<User, 'id' | 'createdAt'>) {
     const data = load();
     const user = { ...input, id: id('usr'), createdAt: new Date().toISOString() };
@@ -248,6 +255,10 @@ export const store = {
   getOrders(userId: string) { return load().orders.filter((order) => order.userId === userId); },
   getAllOrders() { return load().orders; },
   getOrder(userId: string, orderId: string) { return load().orders.find((order) => order.userId === userId && order.id === orderId); },
+  cancelPendingOrder(userId: string, orderId: string) {
+    const data=load();const order=data.orders.find((item)=>item.userId===userId&&item.id===orderId&&item.status==='pending'&&item.paymentStatus==='pending');
+    if(!order)return undefined;order.status='cancelled';order.paymentStatus='failed';save(data);return order;
+  },
   createOrder(order: Order) {
     const data = load();
     const items = order.items.map((item) => {
@@ -327,6 +338,12 @@ export const store = {
     data.downloads.push(record);
     save(data);
     return record;
+  },
+  getDownloadHistory(userId: string) {
+    return load().downloads
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => b.downloadedAt.localeCompare(a.downloadedAt))
+      .slice(0, 50);
   },
   getQuota(userId: string) {
     const data = load();
@@ -467,7 +484,25 @@ export const store = {
   },
   getSellerSales(userId: string) {
     const data = load();
-    return data.orders.filter((order) => order.items.some((item) => item.sellerId === userId || data.products.some((product) => product.id === item.productId && product.sellerId === userId))).map((order) => ({ orderId: order.id, userId: order.userId, userName: order.userName, createdAt: order.createdAt, totalVnd: order.totalVnd, totalUsd: order.totalUsd, items: order.items.filter((item) => item.sellerId === userId || data.products.some((product) => product.id === item.productId && product.sellerId === userId)) }));
+    return data.orders
+      .filter((order) => order.status === 'completed' && (order.paymentStatus === 'paid' || !order.paymentStatus))
+      .flatMap((order) => order.items
+        .filter((item) => item.sellerId === userId || data.products.some((product) => product.id === item.productId && product.sellerId === userId))
+        .map((item, index) => {
+          const quantity = item.quantity ?? 1;
+          return {
+            id: `${order.id}:${item.productId}:${index}`,
+            orderId: order.id,
+            productId: item.productId,
+            title: item.title,
+            quantity,
+            amountVnd: item.priceVnd * quantity,
+            amountUsd: item.priceUsd * quantity,
+            status: order.status,
+            paymentStatus: order.paymentStatus ?? 'paid',
+            createdAt: order.createdAt,
+          };
+        }));
   },
   getReviews(productId?: string) { const data = load(); return productId ? data.reviews.filter((review) => review.productId === productId) : data.reviews; },
   createReview(userId: string, input: Pick<Review, 'productId' | 'rating' | 'comment'> & { userName?: string; userAvatar?: string }) {

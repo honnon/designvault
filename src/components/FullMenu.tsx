@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
 
 interface FullMenuProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ const menuItems = [
 
 export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -70,6 +72,20 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
     visible: { opacity: 1, x: 0 },
   };
 
+  const accountLinks: [string, string][] = [
+    ['Khám phá', '/explore'],
+    ['Danh mục', '/categories'],
+    ['Bộ sưu tập', '/explore?sort=trending'],
+    ['Bài viết', '/articles'],
+    ['Tìm kiếm', '/search'],
+    ['Yêu thích', '/account/wishlist'],
+    ['Giỏ hàng', '/cart'],
+    ['Bảng giá', '/pricing'],
+    ['Tài khoản', '/account'],
+    ...(user?.role === 'seller' ? [['Seller Studio', '/seller'] as [string, string]] : []),
+    ...(user && user.role !== 'seller' && user.role !== 'admin' ? [['Đăng ký seller', '/seller/apply'] as [string, string]] : []),
+  ];
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -107,17 +123,7 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
 
             <motion.div variants={containerVariants} initial="hidden" animate="visible" exit="exit" className="flex flex-col gap-6">
               <motion.div variants={itemVariants} className="grid grid-cols-2 gap-2">
-                {[
-                  ['Khám phá', '/explore'],
-                  ['Danh mục', '/categories'],
-                  ['Bộ sưu tập', '/explore?sort=trending'],
-                  ['Bài viết', '/articles'],
-                  ['Tìm kiếm', '/search'],
-                  ['Yêu thích', '/account/wishlist'],
-                  ['Giỏ hàng', '/cart'],
-                  ['Bảng giá', '/pricing'],
-                  ['Tài khoản', '/account'],
-                ].map(([label, href]) => (
+                {accountLinks.map(([label, href]) => (
                   <Link key={label} href={href} onClick={onClose} className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-3 text-sm text-[#D4D4D8] transition-colors hover:border-white/30 hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
                     {label}
                   </Link>

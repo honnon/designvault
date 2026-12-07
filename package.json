@@ -10,9 +10,12 @@
     "db:setup": "node scripts/database.mjs setup",
     "db:seed": "node scripts/database.mjs seed",
     "db:verify": "node scripts/database.mjs verify",
+    "db:types": "node scripts/generate-db-types.mjs",
     "smoke:http": "node --experimental-strip-types scripts/http-smoke-check.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^13.3.0",
     "next": "^16.5.0",
     "react": "19.2.8",

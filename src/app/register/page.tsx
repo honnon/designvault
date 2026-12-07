@@ -1,11 +1,12 @@
 ﻿'use client';
 
-import { FormEvent, Suspense, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthPageShell from '@/components/AuthPageShell';
 import { useAuth } from '@/context/AuthContext';
-import { isDevelopmentMockAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
+import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, isLocalJsonAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
+import { getPendingConfirmation, getPersistedAuthCooldownSeconds, persistAuthCooldownSeconds, savePendingConfirmation, clearPendingConfirmation } from '@/services/auth-browser-state';
 
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 type Field = 'name' | 'email' | 'password' | 'confirm';
@@ -43,33 +44,88 @@ function RegisterForm() {
   const requestedReturnTo = params.get('returnTo');
   const destination = safeReturnTo(requestedReturnTo);
   const loginHref = requestedReturnTo ? `/login?returnTo=${encodeURIComponent(destination)}` : '/login';
+  const authUnavailable = !hasSupabaseAuthConfig && !isDevelopmentMockAuthEnabled && !isLocalJsonAuthEnabled;
   const [form, setForm] = useState<FormData>({ name: '', email: '', password: '', confirm: '' });
   const [touched, setTouched] = useState<Record<Field, boolean>>({ name: false, email: false, password: false, confirm: false });
   const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [confirmationEmail, setConfirmationEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [authStateRestored, setAuthStateRestored] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const fieldError = (field: Field) => touched[field] || submitted || (field === 'confirm' && Boolean(form.confirm)) ? validateField(field, form) : '';
   const isValid = (['name', 'email', 'password', 'confirm'] as Field[]).every((field) => !validateField(field, form));
   const passwordStarted = Boolean(form.password) || touched.password;
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setCooldownSeconds(getPersistedAuthCooldownSeconds());
+      const pending = getPendingConfirmation();
+      if (pending) {
+        setForm((current) => ({ ...current, email: pending.email }));
+        setConfirmationEmail(pending.email);
+        setNotice('Tài khoản này đang chờ xác nhận. Bạn có thể gửi lại liên kết xác nhận bên dưới.');
+      }
+      setAuthStateRestored(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!authStateRestored) return;
+    persistAuthCooldownSeconds(cooldownSeconds);
+  }, [authStateRestored, cooldownSeconds]);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => setCooldownSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldownSeconds]);
+
+  const cooldownText = cooldownSeconds >= 60
+    ? `${Math.floor(cooldownSeconds / 60)} phút ${cooldownSeconds % 60 ? `${cooldownSeconds % 60} giây` : ''}`.trim()
+    : `${cooldownSeconds} giây`;
+
   function change(field: Field, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
     setError('');
+    setNotice('');
+    if (field === 'email') {
+      setConfirmationEmail('');
+      clearPendingConfirmation();
+    }
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setSubmitted(true);
     setTouched({ name: true, email: true, password: true, confirm: true });
-    if (!isValid) return;
+    if (!authStateRestored || !isValid || cooldownSeconds > 0 || confirmationEmail || authUnavailable) return;
     setLoading(true);
+    setError('');
+    setNotice('');
     try {
-      const result = await register(form.name.trim(), form.email.trim(), form.password);
+      const result = await register(form.name.trim(), form.email.trim(), form.password, destination);
       if (!result.ok) {
         setError(result.error ?? 'Không thể tạo tài khoản demo.');
+        if (result.cooldownSeconds) setCooldownSeconds(result.cooldownSeconds);
+        if (result.code === 'over_email_send_rate_limit') {
+          setConfirmationEmail(form.email.trim());
+          savePendingConfirmation(form.email, destination);
+          setNotice('Supabase chưa gửi được email vì đang giới hạn gửi. Hãy dùng nút gửi lại sau thời gian chờ ngắn bên dưới.');
+        }
+        return;
+      }
+      if (result.needsEmailConfirmation) {
+        setConfirmationEmail(form.email.trim());
+        savePendingConfirmation(form.email, destination);
+        setCooldownSeconds(60);
+        setNotice(result.message ?? 'Đã gửi email xác nhận. Mở liên kết trong email khi máy chủ phát triển vẫn đang chạy tại đúng địa chỉ.');
         return;
       }
       router.replace(destination);
@@ -79,6 +135,32 @@ function RegisterForm() {
         : 'Không thể kết nối để tạo tài khoản. Vui lòng thử lại.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    setError('');
+    setNotice('');
+    setResending(true);
+    let retryAfterSeconds = 0;
+    try {
+      const response = await fetch('/api/auth/resend-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: confirmationEmail, returnTo: destination }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        retryAfterSeconds = typeof data.cooldownSeconds === 'number' ? data.cooldownSeconds : 0;
+        throw new Error(data.error ?? 'Không thể gửi lại email xác nhận.');
+      }
+      setCooldownSeconds(60);
+      setNotice(data.message ?? 'Đã yêu cầu gửi email xác nhận mới.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể gửi lại email xác nhận.');
+      if (retryAfterSeconds > 0) setCooldownSeconds(retryAfterSeconds);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -121,8 +203,12 @@ function RegisterForm() {
           {fieldError('confirm') && <p id="register-confirm-error" className="mt-1 text-sm text-rose-300">{fieldError('confirm')}</p>}
           {form.confirm && !fieldError('confirm') && <p id="register-confirm-match" role="status" className="mt-1 text-sm text-emerald-300">Mật khẩu đã khớp.</p>}
         </div>
+        {notice && <p role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
+        {authUnavailable && <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">Worktree này chưa có cấu hình Supabase Auth. Không thể đăng ký thật hoặc gửi email. Thêm Project URL và Publishable Key vào `.env.local`, rồi khởi động lại dev server.</p>}
+        {isDevelopmentMockAuthEnabled && <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">Đang ở chế độ demo local: tài khoản không được tạo trong Supabase và không có email xác nhận.</p>}
+        {confirmationEmail && <button type="button" disabled={resending || loading || cooldownSeconds > 0} onClick={() => void resendConfirmation()} className="min-h-11 w-full rounded-xl border border-white/20 px-4 text-sm text-white disabled:opacity-50">{resending ? 'Đang gửi lại…' : cooldownSeconds > 0 ? `Gửi lại sau ${cooldownText}` : 'Gửi lại email xác nhận'}</button>}
         {error && <p role="alert" aria-live="assertive" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
-        <button type="submit" disabled={!isValid || loading} className="primary min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">{loading ? 'Đang tạo tài khoản...' : 'Đăng ký'}</button>
+        <button type="submit" disabled={!authStateRestored || authUnavailable || !isValid || loading || cooldownSeconds > 0 || Boolean(confirmationEmail)} className="primary min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">{loading ? 'Đang tạo tài khoản...' : cooldownSeconds > 0 ? `Thử lại sau ${cooldownText}` : confirmationEmail ? 'Chờ xác nhận email' : 'Đăng ký'}</button>
         <p className="text-sm text-[#B0B0B8]">Đã có tài khoản? <Link href={loginHref} className="text-white underline underline-offset-4">Đăng nhập</Link></p>
       </form>
     </AuthPageShell>

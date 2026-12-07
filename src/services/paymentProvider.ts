@@ -85,37 +85,30 @@ export class MockPaymentProvider extends BasePaymentProvider {
 }
 
 export class StripePaymentProvider extends BasePaymentProvider {
-  async createPayment(request: PaymentRequest): Promise<PaymentResponse> {
-    const apiKey = process.env.STRIPE_SECRET_KEY;
-    if (!apiKey) {
-      throw new Error('STRIPE_SECRET_KEY environment variable is not configured.');
-    }
+  async createPayment(): Promise<PaymentResponse> {
     return {
-      success: true,
-      transactionId: `ch_stripe_${Date.now()}`,
-      message: `Processed via Stripe Gateway for ${request.customerEmail}`,
+      success: false,
+      transactionId: '',
+      message: 'Stripe chưa được tích hợp; giao dịch không được tạo.',
       timestamp: new Date().toISOString()
     };
   }
 
-  async verifyPayment(transactionId: string, _metadata?: Record<string, unknown>): Promise<PaymentVerification> {
+  async verifyPayment(transactionId: string): Promise<PaymentVerification> {
     return {
-      success: true,
+      success: false,
       transactionId,
-      status: 'paid',
-      message: 'Payment verified via Stripe.',
+      status: 'pending',
+      message: 'Stripe chưa được tích hợp; giao dịch chưa thể xác minh.',
       verifiedAt: new Date().toISOString()
     };
   }
 
-  async handleWebhook(payload: Record<string, unknown>, _headers?: Record<string, string>): Promise<PaymentWebhookResult> {
-    const transactionId = typeof payload.transactionId === 'string' ? payload.transactionId : 'unknown';
+  async handleWebhook(): Promise<PaymentWebhookResult> {
     return {
-      success: true,
-      processed: true,
-      message: 'Stripe webhook handled successfully.',
-      eventType: typeof payload.type === 'string' ? payload.type : 'checkout.session.completed',
-      transactionId
+      success: false,
+      processed: false,
+      message: 'Stripe webhook chưa được tích hợp; không ghi nhận sự kiện thanh toán.'
     };
   }
 }
