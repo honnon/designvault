@@ -4,6 +4,42 @@
 
 The active backend is Supabase Auth, PostgreSQL, and Storage. Next.js route handlers are the application's same-origin API/BFF and use cookie-backed `@supabase/ssr` clients. RLS remains active; the app does not use a service-role key. The older Django proposal and JSON store are not the production architecture.
 
+## Executive handoff
+
+**The frontend is connected to Supabase through the Next.js API routes in this repository.** Those route handlers currently are the backend/BFF for the web app. A separate Django/API backend has not been built or connected. The database schema is applied and the core scoped flows have runtime implementations, but “connected” does not mean every flow has been exercised with real hosted transaction data.
+
+The backend teammate should first run and review this existing implementation, then continue the specific hosted-data and deployment checks below. They should not start a parallel API/database design before agreeing to replace the current Next.js API contract.
+
+| State | What it means |
+|---|---|
+| **Implemented and locally exercised** | Auth/Profile, Catalog/content, Admin API groups, seller application/approval and product editing, pending orders, coupons, wishlist, reviews/reports, free entitlements, and private-file download/quota paths have Supabase runtime code. The local full-flow test exercised signup/confirmation, admin-only access, seller upload/moderation, free claim, and private download. |
+| **Schema applied; hosted data still sparse** | Nine migrations are on the linked Supabase project. Hosted checks show 19/19 public tables with RLS, 49 public policies, and 15 Storage policies. Hosted catalog seed is present; hosted orders and Storage objects are currently absent. |
+| **Needs hosted acceptance check** | Sign in with separate admin/member/seller accounts; exercise Admin CRUD and RLS denial; upload a real private source file; grant a free entitlement; verify hosted signed download and quota accounting. Local tests do not prove hosted Storage delivery. |
+| **Deferred by product decision** | Payment collection/confirmation/webhooks/refunds, paid entitlements, membership purchase/renewal, and seller payouts. Checkout creates a pending order and item snapshots only. Do not implement these in this handoff phase. |
+
+The 19-table schema includes future-facing `payments`, `membership_plans`, and `memberships` tables. Their existence does not mean those purchase flows are implemented. JSON persistence remains a local fallback and is not synchronized with Supabase.
+
+### Recommended work order for the backend teammate
+
+1. **Pull and run this branch.** Use `codex/github-publish` (or the PR branch), install dependencies, create a private `.env.local` from `.env.example`, and configure only the Supabase URL/publishable key for browser-facing app settings. Keep passwords and secret/service-role keys out of Git and frontend variables.
+2. **Confirm schema state safely.** Run `npx supabase migration list` and `npx supabase db push --dry-run --remote`. The expected result is nine migrations applied and no pending migrations. Never run `db reset` on the hosted project. Do not push a new migration without reviewing its SQL and dry-run.
+3. **Verify role boundaries and Admin CRUD.** Use separate admin and member accounts. Confirm all `/api/admin/*` resources use Supabase in configured mode and member requests receive 403. Confirm failures are surfaced instead of displayed as empty/zero data.
+4. **Verify seller and file delivery on hosted.** Approve a test seller, create a test product, upload one public preview and one private source object, publish the test product, grant a free entitlement to a separate member, download it, and verify quota/history changes once. Remove only test fixtures afterward if cleanup is needed.
+5. **Check deployment Auth settings.** Set the production site URL and exact callback allow-list in Supabase Auth. Configure SMTP before relying on email confirmation/reset outside the built-in low-quota mailer. Dashboard templates are documented in `SUPABASE_SETUP.md`; Git cannot apply those Dashboard settings.
+6. **Report findings before changing architecture.** If the team wants Django or another separate backend, first agree whether it replaces the Next.js route handlers or sits behind them, then document the API contract and migrate one route group at a time.
+
+### Backend acceptance checklist
+
+- [ ] A clean checkout of this branch builds with the documented environment setup.
+- [ ] Supabase signup, email confirmation, login, logout, profile update, and recovery work with the configured callback URLs.
+- [ ] A member cannot call Admin APIs; an admin can manage users/locks, categories, products, orders, reviews, coupons, reports, and seller applications.
+- [ ] Seller application approval promotes the same account and enables only that seller’s product and file operations.
+- [ ] Public Catalog/content reads expose no private download paths.
+- [ ] Checkout creates a `pending` order with server-calculated prices and item snapshots; it creates no payment row and grants no paid entitlement.
+- [ ] A free claim permits only the entitled user to download the exact private object; quota and history update once, only after Storage serves the file.
+- [ ] No service-role secret is shipped to the browser, and RLS stays enabled for all 19 public tables.
+- [ ] Payment, membership purchase, refunds, and payouts remain disabled until separately approved.
+
 ## Runtime integration status
 
 | Area | Supabase runtime | Notes |
@@ -59,8 +95,8 @@ The baseline migration enables RLS on all 19 application tables and defines publ
 
 Route handlers and RLS are both part of the authorization boundary. Do not add direct browser writes or service-role bypasses to make a failing policy appear to work.
 
-## Verification and remaining work
+## Verification record and remaining hosted checks
 
 Current verification: a local full-flow test covered Supabase signup/confirmation/login, profile provisioning, all nine Admin API groups, admin-only authorization, catalog, seller approval and upload, moderation, free entitlement, private signed download, and one-time quota charging. Local schema lint passed; a rollback-only transaction also confirmed `record_download` charges exactly one event. Hosted migration history matches local; read-only metadata confirms 19/19 RLS-enabled public tables, 49 public policies, and 15 Storage policies. `.env.local` remains ignored and is not tracked. Hosted Storage has no objects yet, so delivery of a real hosted file still needs a private upload and entitled member. No payment confirmation or membership purchase is enabled.
 
-Next, verify Admin CRUD and RLS-denied access using the existing admin profile, then upload one preview/source file and test free claim/download with a separate member account. Keep checkout pending-only; do not enable payment confirmation or membership purchases in this project phase.
+The code-side verification is complete for the current scope. The remaining work is hosted acceptance with controlled test accounts and an uploaded test object, because the hosted project currently has no Storage objects or order rows. Run that checklist above before calling hosted file delivery accepted. No additional schema migration is currently pending. Keep checkout pending-only; do not enable payment confirmation or membership purchases in this project phase.
