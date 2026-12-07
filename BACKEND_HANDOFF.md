@@ -1,77 +1,76 @@
-# Backend handoff: DesignVault + Supabase
+# Tài liệu bàn giao phần Backend — DesignVault
 
-## Architecture
+Tài liệu này dành cho người tiếp quản Backend. Nội dung ghi rõ phần đã kết nối, phần cần kiểm tra tiếp và phần đang để sau theo phạm vi đồ án.
 
-The active backend is Supabase Auth, PostgreSQL, and Storage. Next.js route handlers are the application's same-origin API/BFF and use cookie-backed `@supabase/ssr` clients. RLS remains active; the app does not use a service-role key. The older Django proposal and JSON store are not the production architecture.
+## 1. Kiến trúc hiện tại
 
-## Executive handoff
+Website dùng **Next.js làm giao diện và lớp API trung gian**, kết nối tới **Supabase Auth, PostgreSQL và Storage**. Các API route trong Next.js kiểm tra phiên đăng nhập, gọi Supabase bằng cookie phiên, rồi trả dữ liệu cho giao diện. Phân quyền trong PostgreSQL tiếp tục được bảo vệ bằng RLS (Row Level Security — chính sách giới hạn mỗi tài khoản chỉ xem/sửa dữ liệu được phép).
 
-**The frontend is connected to Supabase through the Next.js API routes in this repository.** Those route handlers currently are the backend/BFF for the web app. A separate Django/API backend has not been built or connected. The database schema is applied and the core scoped flows have runtime implementations, but “connected” does not mean every flow has been exercised with real hosted transaction data.
+Hiện chưa có backend Django hoặc một dịch vụ API riêng nào được nối vào website. Các API route của Next.js hiện đảm nhiệm vai trò Backend/BFF (lớp trung gian phục vụ giao diện). Không nên dựng thêm một API song song trước khi thống nhất việc thay thế hay giữ lại các route hiện có.
 
-The backend teammate should first run and review this existing implementation, then continue the specific hosted-data and deployment checks below. They should not start a parallel API/database design before agreeing to replace the current Next.js API contract.
+## 2. Tóm tắt trạng thái
 
-| State | What it means |
+| Trạng thái | Nội dung |
 |---|---|
-| **Implemented and locally exercised** | Auth/Profile, Catalog/content, Admin API groups, seller application/approval and product editing, pending orders, coupons, wishlist, reviews/reports, free entitlements, and private-file download/quota paths have Supabase runtime code. The local full-flow test exercised signup/confirmation, admin-only access, seller upload/moderation, free claim, and private download. |
-| **Schema applied; hosted data still sparse** | Nine migrations are on the linked Supabase project. Hosted checks show 19/19 public tables with RLS, 49 public policies, and 15 Storage policies. Hosted catalog seed is present; hosted orders and Storage objects are currently absent. |
-| **Needs hosted acceptance check** | Sign in with separate admin/member/seller accounts; exercise Admin CRUD and RLS denial; upload a real private source file; grant a free entitlement; verify hosted signed download and quota accounting. Local tests do not prove hosted Storage delivery. |
-| **Deferred by product decision** | Payment collection/confirmation/webhooks/refunds, paid entitlements, membership purchase/renewal, and seller payouts. Checkout creates a pending order and item snapshots only. Do not implement these in this handoff phase. |
+| **Đã lập trình và kiểm tra trên Supabase local** | Đăng ký/đăng nhập, hồ sơ và vai trò; Catalog/bài viết; nhóm API Admin; yêu cầu và duyệt Seller; sản phẩm Seller; đơn hàng chờ; coupon; wishlist; review/báo cáo; nhận quyền tải sản phẩm miễn phí; tải file riêng tư và ghi quota. Bài kiểm tra local đã chạy xuyên suốt đăng ký/xác nhận email, chặn member khỏi Admin, duyệt Seller, tải file riêng tư và cập nhật quota. |
+| **Đã áp dụng lên Supabase hosted** | Có 9 migration; 19/19 bảng public bật RLS; có 49 policy public và 15 policy Storage. Catalog mẫu đã có. |
+| **Cần kiểm tra trên hosted** | CRUD Admin bằng tài khoản admin; xác nhận member bị từ chối; tạo/duyệt Seller; tải file lên Storage hosted; cấp quyền tải và kiểm tra link tải/quota trên hosted. Hosted hiện chưa có file Storage hay đơn mẫu. |
+| **Để sau theo quyết định của chủ dự án** | Tích hợp cổng thanh toán, xác nhận thanh toán/webhook, hoàn tiền, cấp quyền cho đơn trả phí, mua/gia hạn membership và thanh toán cho Seller. Checkout hiện chỉ tạo đơn `pending` và bản chụp dòng sản phẩm. |
 
-The 19-table schema includes future-facing `payments`, `membership_plans`, and `memberships` tables. Their existence does not mean those purchase flows are implemented. JSON persistence remains a local fallback and is not synchronized with Supabase.
+Schema có các bảng `payments`, `membership_plans` và `memberships` để giữ cấu trúc tương lai. Có bảng không đồng nghĩa luồng mua bán membership hoặc thanh toán đã được làm. JSON trong `.data/` chỉ là dữ liệu dự phòng khi chạy local và không tự đồng bộ với Supabase.
 
-### Recommended work order for the backend teammate
+## 3. Việc đề nghị Backend làm tiếp theo
 
-1. **Pull and run this branch.** Use `codex/github-publish` (or the PR branch), install dependencies, create a private `.env.local` from `.env.example`, and configure only the Supabase URL/publishable key for browser-facing app settings. Keep passwords and secret/service-role keys out of Git and frontend variables.
-2. **Confirm schema state safely.** Run `npx supabase migration list` and `npx supabase db push --dry-run --remote`. The expected result is nine migrations applied and no pending migrations. Never run `db reset` on the hosted project. Do not push a new migration without reviewing its SQL and dry-run.
-3. **Verify role boundaries and Admin CRUD.** Use separate admin and member accounts. Confirm all `/api/admin/*` resources use Supabase in configured mode and member requests receive 403. Confirm failures are surfaced instead of displayed as empty/zero data.
-4. **Verify seller and file delivery on hosted.** Approve a test seller, create a test product, upload one public preview and one private source object, publish the test product, grant a free entitlement to a separate member, download it, and verify quota/history changes once. Remove only test fixtures afterward if cleanup is needed.
-5. **Check deployment Auth settings.** Set the production site URL and exact callback allow-list in Supabase Auth. Configure SMTP before relying on email confirmation/reset outside the built-in low-quota mailer. Dashboard templates are documented in `SUPABASE_SETUP.md`; Git cannot apply those Dashboard settings.
-6. **Report findings before changing architecture.** If the team wants Django or another separate backend, first agree whether it replaces the Next.js route handlers or sits behind them, then document the API contract and migrate one route group at a time.
+1. **Lấy đúng nhánh và chạy ứng dụng.** Dùng nhánh `codex/github-publish` hoặc PR đã gửi. Cài gói bằng `npm ci`. Tạo `.env.local` riêng từ `.env.example`; điền Supabase URL và publishable key. Không đưa `.env.local`, mật khẩu database hay `service_role` secret lên Git hoặc vào biến môi trường trình duyệt.
+2. **Xác nhận trạng thái migration mà chưa áp dụng gì thêm.** Chạy:
 
-### Backend acceptance checklist
+   ```powershell
+   npx supabase migration list
+   npx supabase db push --dry-run --remote
+   ```
 
-- [ ] A clean checkout of this branch builds with the documented environment setup.
-- [ ] Supabase signup, email confirmation, login, logout, profile update, and recovery work with the configured callback URLs.
-- [ ] A member cannot call Admin APIs; an admin can manage users/locks, categories, products, orders, reviews, coupons, reports, and seller applications.
-- [ ] Seller application approval promotes the same account and enables only that seller’s product and file operations.
-- [ ] Public Catalog/content reads expose no private download paths.
-- [ ] Checkout creates a `pending` order with server-calculated prices and item snapshots; it creates no payment row and grants no paid entitlement.
-- [ ] A free claim permits only the entitled user to download the exact private object; quota and history update once, only after Storage serves the file.
-- [ ] No service-role secret is shipped to the browser, and RLS stays enabled for all 19 public tables.
-- [ ] Payment, membership purchase, refunds, and payouts remain disabled until separately approved.
+   Kết quả mong đợi là 9 migration đã áp dụng và không còn migration chờ. Không chạy `db reset` lên project hosted. Chỉ áp dụng migration mới sau khi đọc SQL và kiểm tra dry-run.
 
-## Runtime integration status
+3. **Kiểm tra quyền và CRUD Admin.** Dùng tài khoản admin và member riêng. Admin có thể quản lý user/khóa tài khoản, danh mục, sản phẩm, đơn chờ, review, coupon, báo cáo và yêu cầu Seller. Member phải nhận `403` khi gọi API Admin. Lỗi đọc database phải hiện thành lỗi, không biến thành danh sách rỗng hoặc tổng số 0 giả.
+4. **Kiểm tra Seller và file trên hosted.** Dùng dữ liệu thử: gửi yêu cầu Seller, duyệt yêu cầu, tạo sản phẩm, tải một ảnh preview công khai và một file nguồn riêng tư, xuất bản sản phẩm, cấp quyền tải miễn phí cho một member khác, rồi kiểm tra tải file, lịch sử và quota chỉ ghi nhận đúng một lần. Chỉ dọn các dữ liệu thử do mình tạo.
+5. **Kiểm tra cấu hình đăng nhập khi triển khai.** Trong Supabase Auth, đặt Site URL và callback allow-list đúng domain chạy website. Cấu hình SMTP trước khi dựa vào email xác nhận/đặt lại mật khẩu cho người dùng thật. Mẫu email trong `supabase/templates/` phải được cập nhật trong Dashboard; đẩy Git không tự thay đổi cấu hình Dashboard.
+6. **Báo cáo trước khi đổi kiến trúc.** Nếu muốn chuyển sang Django hoặc backend khác, thống nhất trước nó sẽ thay thế API Next.js hay chỉ đứng phía sau API đó. Sau đó chốt hợp đồng API và chuyển từng nhóm route có kiểm thử.
 
-| Area | Supabase runtime | Notes |
-|---|---|---|
-| Auth and profiles | Connected | Sign in/up, confirmation/recovery callbacks, current profile, name/avatar updates. Hosted project currently has one Auth user/profile with the admin role; JSON users are not migrated. |
-| Catalog and editorial | Connected | Public reads and admin category/product/article management. Admin category reads include inactive categories; public reads remain active-only. |
-| Admin | Connected | Profile role/lock RPCs, orders, product/review/report/seller-application moderation, coupons and database-backed catalog management. Admin overview now reports failed API reads rather than showing false zero counts. |
-| Storage | Connected and policy-hardened | Seller product editor uploads public previews and private source files through Supabase Storage; downloads use signed URLs behind entitlement/quota checks. Hosted buckets currently contain no objects. |
-| Wishlist and reviews | Connected | RLS-backed; reviews require active entitlement and moderation. |
-| Orders and coupons | Connected to pending checkout | Server re-reads prices and atomically creates a pending order with item snapshots. Buyer and admin views show the pending state; no payment row/provider is created. Payment confirmation and paid entitlement grants are out of scope. Coupon usage is not consumed while an order is pending. |
-| Free entitlements and downloads | Connected | Free claim RPC, entitlement checks, monthly quota reset/plan limit sync, download event writes and last-50 download history. |
-| Seller | Connected | Applications, seller role approval, own products, draft editing, preview/source uploads and paid/completed line-item sales. Payouts remain disabled. |
-| Reports | Connected | User submission and admin resolution. |
-| Payment confirmation, membership purchase, payout | Deferred by project scope | No payment confirmation/provider/webhook is being built now. Checkout remains pending only. Membership tables/plans stay available for later, but purchases are disabled; seller payouts are also deferred. |
+## 4. Tiêu chí nghiệm thu
 
-The local `.data/` implementation remains a development fallback only when Supabase URL/publishable key are absent. It is not synchronized with Supabase.
+- [ ] Clone sạch nhánh này, cấu hình môi trường theo tài liệu và chạy được build.
+- [ ] Đăng ký, xác nhận email, đăng nhập, đăng xuất, sửa hồ sơ và khôi phục mật khẩu hoạt động với callback URL đã cấu hình.
+- [ ] Member không gọi được API Admin; admin quản lý được user/khóa tài khoản, danh mục, sản phẩm, đơn hàng, review, coupon, báo cáo và yêu cầu Seller.
+- [ ] Duyệt Seller cập nhật đúng tài khoản hiện có; Seller chỉ sửa sản phẩm và file thuộc quyền của mình.
+- [ ] API Catalog công khai không trả đường dẫn file tải riêng tư.
+- [ ] Checkout tính lại giá phía server và tạo đơn `pending` cùng bản chụp sản phẩm; không tạo dòng thanh toán và không cấp quyền tải trả phí.
+- [ ] Người đã được cấp entitlement mới tải được đúng file riêng tư; lịch sử/quota chỉ ghi sau khi Storage trả file và chỉ tính một lần.
+- [ ] RLS vẫn bật trên cả 19 bảng; không đưa service-role secret vào trình duyệt.
+- [ ] Không bật thanh toán, mua membership, hoàn tiền hoặc payout trong giai đoạn này.
 
-## Database and rollout state
+## 5. Trạng thái database và các migration
 
-The linked Supabase CLI verified project `designvault` (`utqlxlrmvwetbfihbdhy`) on 2026-12-08. All nine migrations (`202612050001` through `202612080004`) are applied locally and on production. The latest migrations ran without seed files, role changes, or table data changes.
+CLI đã xác nhận project `designvault` vào ngày 08-12-2026. Cả local và hosted có 9 migration, từ `202612050001` đến `202612080004`. Hosted có 16 sản phẩm đã xuất bản, 4 danh mục và 4 bài viết đã xuất bản; hiện có một hồ sơ admin, chưa có đơn hàng và chưa có file Storage.
 
-A read-only metadata check after rollout found 16 products (all published), 4 categories and 4 published articles. All 19 public tables have RLS enabled (49 public policies). The two Storage buckets have 15 object policies, including the scoped Admin/Seller policies and authorized private-file read helper; the download-counter trigger exists. Hosted data has one Auth user/profile with the admin role, but no orders or Storage objects yet. Product downloads against the hosted project still need an uploaded file and an entitled account.
+| Migration | Mục đích |
+|---|---|
+| `202612050001_initial_schema.sql` | Tạo 19 bảng nền tảng và đồng bộ hồ sơ với Supabase Auth. |
+| `202612050002_security_policies.sql` | Bật RLS, phân quyền theo vai trò, tạo RPC và hai bucket Storage. |
+| `202612060001_runtime_integrations.sql` | Thêm RPC cho checkout chờ, coupon, nhận sản phẩm miễn phí, quota/tải file, duyệt Seller, thống kê review và index. Có thêm dữ liệu gói membership mặc định nếu chưa tồn tại; không ghi đè dữ liệu đã có. |
+| `202612070001_admin_storage_policies.sql` | Giới hạn quyền ghi/xóa file của Admin và Seller theo sản phẩm họ quản lý. |
+| `202612070002_product_download_counts.sql` | Cập nhật số lượt tải sản phẩm từ sự kiện tải đã được cho phép. |
+| `202612080001_download_accounting_after_storage.sql` | Chỉ ghi lượt tải và trừ quota sau khi Storage phục vụ được file. |
+| `202612080002_download_charge_guard.sql` | Kiểm tra lại hồ sơ, entitlement và trạng thái sản phẩm trước khi ghi lượt tải. |
+| `202612080003_checkout_pending_without_payment_attempt.sql` | Checkout tạo đơn chờ và bản chụp sản phẩm; không tạo payment row. |
+| `202612080004_storage_read_policy_security_definer.sql` | Cho Storage kiểm tra quyền đọc file qua helper giới hạn quyền; tránh cấp quyền đọc trực tiếp bảng sản phẩm/entitlement cho vai trò Storage. |
 
-`supabase/migrations/202612060001_runtime_integrations.sql` has been applied. It inserted membership-plan defaults only where absent, created missing profile quota rows without overwriting existing ones, and added RPCs for pending checkout/cancel, coupon validation, free claims, quota-checked downloads with monthly reset and active-plan limit sync, seller application approval, product-owned seller Storage policies, exact-path buyer file reads, review-stat refresh and indexes.
+Các migration hiện tại đã áp dụng. Migration mới nhất chỉ cập nhật helper/policy Storage, không thêm, sửa hoặc xóa dòng dữ liệu trong bảng.
 
-`supabase/migrations/202612070001_admin_storage_policies.sql` replaces baseline bucket-wide Admin upload/update/delete policies with policies scoped to an existing product ID and tightens Seller preview update/delete ownership checks. `202612070002_product_download_counts.sql` increments the Catalog counter from authorized download events. `202612080001_download_accounting_after_storage.sql` defers quota/history writes until Storage serves an object, `202612080002_download_charge_guard.sql` rechecks access inside the recording transaction, and `202612080003_checkout_pending_without_payment_attempt.sql` keeps checkout from creating payment rows. `202612080004_storage_read_policy_security_definer.sql` fixes private-file reads by having Storage call a narrowly granted helper instead of querying protected app tables directly. These migrations are applied locally and hosted; they add no rows or seed data.
+## 6. Đăng nhập và cấp quyền Admin
 
-The hosted migration list matches all nine local migration versions. Read-only checks confirmed 19/19 RLS-enabled public tables, 49 public policies, 15 Storage policies, and the download trigger. Checkout creates pending orders/item snapshots only; payment attempts/confirmation and membership purchase remain deliberately outside the current scope.
+Project hosted hiện đã có tài khoản Auth với hồ sơ `admin`. Không chạy lại SQL nâng quyền cho tài khoản này nếu không có yêu cầu đổi quyền.
 
-## Auth and admin bootstrap
-
-The current hosted project already has one Auth user/profile with the `admin` role. For a fresh project, create/invite the intended admin through Supabase Auth. The database trigger creates a normal `member` profile; it does not grant admin automatically. After verifying the intended account, promote only that profile in the Supabase SQL Editor:
+Khi tạo project mới, đăng ký hoặc mời tài khoản qua Supabase Auth trước. Trigger tạo hồ sơ `member` mặc định, không tự cấp quyền Admin. Chỉ nâng đúng hồ sơ đã xác minh bằng SQL Editor:
 
 ```sql
 update public.profiles
@@ -79,24 +78,28 @@ set role = 'admin', updated_at = now()
 where lower(email) = lower('admin@example.com');
 ```
 
-Verify exactly one row changed. Never put a service-role key, database password, or real password in Git or chat. The app can run with the public URL and publishable key while RLS is enabled.
+Kiểm tra chỉ đúng một dòng được cập nhật. Không gửi mật khẩu thật, database password hoặc service-role key qua Git/chat.
 
-## RLS and storage
+## 7. RLS, Storage và ranh giới bảo mật
 
-The baseline migration enables RLS on all 19 application tables and defines public catalog reads, self-owned records, admin policies, and column-level profile/product grants. The runtime migration adds policies/helpers for active (unlocked) users, seller-owned listings/orders, seller uploads tied to products they own, and buyers with active entitlements who may read only the exact private path configured on a published product. The hardened Storage migration replaces broad bucket-wide Admin writes and tightens Seller preview writes to product ownership. `product-previews` is public; `product-files` is private. Downloads must go through the server authorization RPC and short-lived signed URLs. Current hosted policy names were verified after applying the migration.
+- Tất cả 19 bảng public phải tiếp tục bật RLS.
+- Route API kiểm tra phiên đăng nhập và vai trò; RLS tiếp tục giới hạn truy cập ở database.
+- `product-previews` là bucket công khai để hiển thị ảnh; `product-files` là bucket riêng tư.
+- Trình duyệt không được nhận `download_path`. Tải file phải đi qua API server, kiểm tra hồ sơ đang hoạt động, entitlement và quota, rồi mới tạo signed URL ngắn hạn.
+- Không sửa lỗi policy bằng cách đưa service-role secret ra client hoặc bỏ qua RLS.
 
-## Current API areas
+## 8. Danh sách API hiện có
 
-- Auth: `/api/auth/login`, `/register`, `/logout`, `/me`, `/profile`, `/forgot-password`, `/reset-password`, `/confirm`
-- Catalog/content: `/api/products`, `/categories`, `/articles`
-- Buyer: `/api/wishlist`, `/orders`, `/coupons/validate`, `/entitlements`, `/membership`, `/reviews`, `/download/{productId}`
-- Seller: `/api/seller/application` (`GET` own latest request, `POST` submit), `/api/seller/products`, `/api/seller/sales`, `/api/seller/uploads`; admins review applications through `GET/PATCH /api/admin/seller-applications`. The application flow uses the signed-in member's existing account and the existing `seller_applications` table.
-- Admin: `/api/admin/users`, `/categories`, `/orders`, `/products`, `/reviews`, `/coupons`, `/membership`, `/reports`, `/seller-applications`
+- **Auth:** `/api/auth/login`, `/register`, `/logout`, `/me`, `/profile`, `/forgot-password`, `/reset-password`, `/confirm`, `/resend-confirmation`.
+- **Catalog/nội dung:** `/api/products`, `/categories`, `/articles`, `/creators`.
+- **Khách mua:** `/api/wishlist`, `/api/orders`, `/api/coupons/validate`, `/api/entitlements`, `/api/membership`, `/api/reviews`, `/api/download/{productId}`. Membership chỉ đọc thông tin; mua membership chưa bật.
+- **Seller:** `/api/seller/application` (`GET` xem yêu cầu gần nhất, `POST` gửi yêu cầu), `/api/seller/products`, `/api/seller/sales`, `/api/seller/uploads`.
+- **Admin:** `/api/admin/users`, `/categories`, `/orders`, `/products`, `/reviews`, `/coupons`, `/membership`, `/reports`, `/seller-applications`.
 
-Route handlers and RLS are both part of the authorization boundary. Do not add direct browser writes or service-role bypasses to make a failing policy appear to work.
+API route và RLS đều thuộc lớp bảo vệ quyền truy cập. Hình dạng request/response hiện được định nghĩa trong route handler và type dùng chung; dự án chưa có OpenAPI spec.
 
-## Verification record and remaining hosted checks
+## 9. Kiểm tra đã chạy và giới hạn còn lại
 
-Current verification: a local full-flow test covered Supabase signup/confirmation/login, profile provisioning, all nine Admin API groups, admin-only authorization, catalog, seller approval and upload, moderation, free entitlement, private signed download, and one-time quota charging. Local schema lint passed; a rollback-only transaction also confirmed `record_download` charges exactly one event. Hosted migration history matches local; read-only metadata confirms 19/19 RLS-enabled public tables, 49 public policies, and 15 Storage policies. `.env.local` remains ignored and is not tracked. Hosted Storage has no objects yet, so delivery of a real hosted file still needs a private upload and entitled member. No payment confirmation or membership purchase is enabled.
+Đã chạy build và TypeScript; lint không có lỗi (còn 20 cảnh báo giao diện/code có sẵn). Bài kiểm tra end-to-end trên Supabase local đã chạy qua đăng ký/xác nhận/đăng nhập, tạo hồ sơ và quota, các nhóm API Admin, member bị từ chối API Admin, Catalog, duyệt Seller, upload, kiểm duyệt, entitlement miễn phí, tải file riêng tư và ghi quota một lần. Local schema lint cũng đạt.
 
-The code-side verification is complete for the current scope. The remaining work is hosted acceptance with controlled test accounts and an uploaded test object, because the hosted project currently has no Storage objects or order rows. Run that checklist above before calling hosted file delivery accepted. No additional schema migration is currently pending. Keep checkout pending-only; do not enable payment confirmation or membership purchases in this project phase.
+Phần code hiện đủ cho phạm vi đã chốt. Việc còn cần backend nghiệm thu là chạy các luồng bằng tài khoản thử và file thật trên Supabase hosted. Đây là bước kiểm tra vận hành hosted; hiện không có migration nào chờ áp dụng. Checkout vẫn chỉ tạo đơn chờ. Không triển khai thanh toán, mua membership, hoàn tiền hoặc payout trong giai đoạn này.
