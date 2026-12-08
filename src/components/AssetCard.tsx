@@ -23,7 +23,9 @@ export default function AssetCard({
   gridSpan = 'normal',
   showPrice = true,
 }: AssetCardProps) {
-  const [imageFailed, setImageFailed] = React.useState(false);
+  const imageCandidates = Array.from(new Set([asset.thumbnail, ...(asset.gallery ?? [])].filter(Boolean)));
+  const [imageIndex, setImageIndex] = React.useState(0);
+  const activeImage = imageCandidates[imageIndex];
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { currency: contextCurrency } = useCurrency();
@@ -50,18 +52,18 @@ export default function AssetCard({
       data-cursor="XEM"
     >
       <Link href={`/products/${asset.id}`} className={`relative block w-full overflow-hidden ${aspectRatioClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]`}>
-        {imageFailed || !asset.thumbnail ? (
+        {!activeImage ? (
           <div role="img" aria-label={`Ảnh xem trước ${asset.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] p-6 text-center">
             <span className="font-serif text-3xl font-bold text-white/80">DV</span>
             <span className="max-w-full text-xs uppercase tracking-[0.18em] text-white/45">{asset.categoryTag || asset.category || 'DesignVault'}</span>
           </div>
         ) : (
           <Image
-            src={asset.thumbnail}
+            src={activeImage}
             alt={asset.title}
             fill
             sizes="(max-width: 389px) 100vw, (max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
-            onError={() => setImageFailed(true)}
+            onError={() => setImageIndex((index) => index + 1)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
         )}
@@ -91,7 +93,7 @@ export default function AssetCard({
             aria-label={isInWishlist(asset.id) ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             onClick={() => toggleWishlist(asset)}
             aria-pressed={isInWishlist(asset.id)}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8] ${isInWishlist(asset.id) ? 'bg-[#818CF8]/10 text-[#A5B4FC]' : 'text-[#8E8E93] hover:bg-white/[0.06] hover:text-white'}`}
+            className={`flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8] ${isInWishlist(asset.id) ? 'bg-[#818CF8]/10 text-[#A5B4FC]' : 'text-[#8E8E93] hover:bg-white/[0.06] hover:text-white'}`}
           >
             {isInWishlist(asset.id) ? '♥' : '♡'}
           </button>
@@ -116,18 +118,18 @@ export default function AssetCard({
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          <Link href={`/products/${asset.id}`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#FAFAFA] px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#08080A] transition-colors hover:bg-[#C7D2FE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <Link href={`/products/${asset.id}`} className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full bg-[#FAFAFA] px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#08080A] transition-colors hover:bg-[#C7D2FE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             Xem Chi Tiết
           </Link>
           {asset.isFree ? (
-            <Link href={`/products/${asset.id}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C7D2FE] transition-colors hover:border-[#818CF8]/60 hover:bg-[#6366F1]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
+            <Link href={`/products/${asset.id}`} className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full border border-white/15 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C7D2FE] transition-colors hover:border-[#818CF8]/60 hover:bg-[#6366F1]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
               Xem & nhận miễn phí
             </Link>
           ) : (
             <button
               type="button"
               onClick={() => addToCart(asset)}
-              className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FAFAFA] transition-colors hover:border-white/35 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]"
+              className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full border border-white/15 px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FAFAFA] transition-colors hover:border-white/35 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]"
             >
               Thêm vào giỏ
             </button>

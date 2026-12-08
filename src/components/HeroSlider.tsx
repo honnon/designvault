@@ -93,7 +93,7 @@ export default function HeroSlider() {
         <div className="surface-card overflow-hidden rounded-3xl">
           {featured ? (
             <Link href={`/products/${featured.id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
-              <div className="relative aspect-[16/10] bg-[#19191F]">
+              <div className="relative aspect-[16/9] bg-[#19191F]">
                 {featuredImageFailed || !featured.thumbnail ? (
                   <div role="img" aria-label={`Ảnh xem trước ${featured.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
                     <span className="font-display text-4xl font-semibold text-white/80">DV</span>

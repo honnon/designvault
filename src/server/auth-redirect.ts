@@ -12,7 +12,7 @@ export function getSignupNextPath(returnTo: unknown): string {
   return `${login.pathname}${login.search}`;
 }
 
-export function getAuthRedirectUrl(request: Request, nextPath: string): string {
+export function getAuthRedirectUrl(request: Request, nextPath: string, callbackPath = '/api/auth/confirm'): string {
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   let origin: string;
 
@@ -38,7 +38,7 @@ export function getAuthRedirectUrl(request: Request, nextPath: string): string {
     origin = new URL(request.url).origin;
   }
 
-  const callback = new URL('/api/auth/confirm', origin);
+  const callback = new URL(callbackPath, origin);
   callback.searchParams.set('next', safeAuthReturnTo(nextPath, '/login'));
   return callback.toString();
 }

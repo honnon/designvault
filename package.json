@@ -11,7 +11,8 @@
     "db:seed": "node scripts/database.mjs seed",
     "db:verify": "node scripts/database.mjs verify",
     "db:types": "node scripts/generate-db-types.mjs",
-    "smoke:http": "node --experimental-strip-types scripts/http-smoke-check.ts"
+    "smoke:http": "node --experimental-strip-types scripts/http-smoke-check.ts",
+    "smoke:auth-email": "node scripts/auth-email-local-smoke.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

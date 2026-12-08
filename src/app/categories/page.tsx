@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import Header from '@/components/Header';
+import SiteLayout from '@/components/SiteLayout';
 import type { Category } from '@/types';
 
 export default function CategoriesPage() {
@@ -22,8 +22,8 @@ export default function CategoriesPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#08080A] text-white">
-      <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
+    <SiteLayout footer={false} flush currency="vnd" showCurrencyToggle={false}>
+      <main className="min-h-screen bg-[#08080A] text-white">
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-36">
         <p className="text-xs uppercase tracking-widest text-[#06B6D4]">CATEGORIES</p>
         <h1 className="mt-3 font-serif text-5xl font-bold">Khám phá theo danh mục</h1>
@@ -52,7 +52,8 @@ export default function CategoriesPage() {
           </div>
         )}
       </section>
-    </main>
+      </main>
+    </SiteLayout>
   );
 }
 

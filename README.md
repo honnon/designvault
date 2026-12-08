@@ -24,6 +24,8 @@ For Supabase mode, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBL
 
 The browser calls same-origin endpoints such as `/api/products` and `/api/auth/login`. With Supabase credentials configured, Auth/Profile and the buyer, seller, admin, Catalog, content, and Storage APIs use the cookie-backed Supabase session and RLS. Without Supabase credentials, local development retains `.data/designvault.json` as a fallback. The older `database/` PostgreSQL schema is not used by the hosted runtime.
 
+For Supabase email confirmation and mobile callback setup, see [AUTH_EMAIL_SETUP_VI.md](AUTH_EMAIL_SETUP_VI.md).
+
 ## Implemented and limited features
 
 - Catalog, search, categories, product pages, wishlist, cart, orders, seller/admin routes, reviews, coupons, entitlements, and download-quota checks have Next.js API route handlers.

@@ -49,8 +49,8 @@ export default function FeaturedCategories() {
         </div>
 
         {loading ? (
-          <div role="status" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Đang tải danh mục">
-            {[0, 1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]" />)}
+          <div role="status" className="flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4" aria-label="Đang tải danh mục">
+            {[0, 1, 2, 3].map((item) => <div key={item} className="h-32 min-w-[78vw] animate-pulse snap-start rounded-2xl border border-white/5 bg-white/[0.03] sm:min-w-0" />)}
             <span className="sr-only">Đang tải danh mục...</span>
           </div>
         ) : error ? (
@@ -61,12 +61,12 @@ export default function FeaturedCategories() {
             </button>
           </div>
         ) : categories.length ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <nav aria-label="Danh mục nổi bật" className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
             {categories.map((category) => (
               <Link
                 key={category.id}
                 href={`/categories/${category.slug}`}
-                className="surface-card group flex min-h-32 flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[#818CF8]/60 hover:bg-[#19191F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]"
+                className="surface-card group flex min-h-32 min-w-[78vw] snap-start flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[#818CF8]/60 hover:bg-[#19191F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8] sm:min-w-0"
               >
                 <span className="font-semibold text-white">{category.name}</span>
                 <span className="mt-4 line-clamp-2 text-sm leading-6 text-[#A1A1AA]">
@@ -75,7 +75,7 @@ export default function FeaturedCategories() {
                 </span>
               </Link>
             ))}
-          </div>
+          </nav>
         ) : (
           <div className="surface-card rounded-2xl p-6 text-sm text-[#A1A1AA]">
             Chưa có danh mục đang hoạt động. <Link href="/categories" className="text-white underline underline-offset-4">Xem danh mục</Link>

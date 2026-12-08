@@ -175,8 +175,8 @@ function RegisterForm() {
         </div>
         <div>
           <label htmlFor="register-email" className="mb-1.5 block text-sm font-medium">Email</label>
-          <input id="register-email" name="email" type="email" autoComplete="email" required value={form.email} onChange={(event) => change('email', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, email: true }))} placeholder="Ví dụ: nguyenvana@gmail.com" aria-invalid={Boolean(fieldError('email'))} aria-describedby={`register-email-help${fieldError('email') ? ' register-email-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('email') ? 'border-rose-500' : ''}`} />
-          <p id="register-email-help" className="mt-1 text-xs text-[#A0A0A8]">Nhập email hợp lệ, ví dụ nguyenvana@gmail.com</p>
+          <input id="register-email" name="email" type="email" autoComplete="email" required value={form.email} onChange={(event) => change('email', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, email: true }))} placeholder="Địa chỉ email bạn có thể mở hộp thư" aria-invalid={Boolean(fieldError('email'))} aria-describedby={`register-email-help${fieldError('email') ? ' register-email-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('email') ? 'border-rose-500' : ''}`} />
+          <p id="register-email-help" className="mt-1 text-xs text-[#A0A0A8]">Thư xác nhận đến chính địa chỉ này, không tự chuyển sang Gmail khác.</p>
           {fieldError('email') && <p id="register-email-error" className="mt-1 text-sm text-rose-300">{fieldError('email')}</p>}
         </div>
         <div>
@@ -204,6 +204,7 @@ function RegisterForm() {
           {form.confirm && !fieldError('confirm') && <p id="register-confirm-match" role="status" className="mt-1 text-sm text-emerald-300">Mật khẩu đã khớp.</p>}
         </div>
         {notice && <p role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
+        {confirmationEmail && <p className="text-sm text-[#B0B0B8]">Địa chỉ cần kiểm tra: <strong className="break-all text-white">{confirmationEmail}</strong>. Nếu đây là email trường, hãy mở hộp thư của trường và mục Spam. Nếu tài khoản đã xác nhận, hãy dùng liên kết Đăng nhập bên dưới.</p>}
         {authUnavailable && <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">Worktree này chưa có cấu hình Supabase Auth. Không thể đăng ký thật hoặc gửi email. Thêm Project URL và Publishable Key vào `.env.local`, rồi khởi động lại dev server.</p>}
         {isDevelopmentMockAuthEnabled && <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">Đang ở chế độ demo local: tài khoản không được tạo trong Supabase và không có email xác nhận.</p>}
         {confirmationEmail && <button type="button" disabled={resending || loading || cooldownSeconds > 0} onClick={() => void resendConfirmation()} className="min-h-11 w-full rounded-xl border border-white/20 px-4 text-sm text-white disabled:opacity-50">{resending ? 'Đang gửi lại…' : cooldownSeconds > 0 ? `Gửi lại sau ${cooldownText}` : 'Gửi lại email xác nhận'}</button>}

@@ -1,7 +1,9 @@
 ﻿'use client';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import FullMenu from './FullMenu';
+import DesktopCategoryDropdown from './DesktopCategoryDropdown';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -21,6 +23,7 @@ export default function Header({ onMenuOpen, variant = 'default', currency: curr
   const currency = currencyOverride ?? contextCurrency;
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const isAuthHeader = variant === 'auth';
   const closeMenu = useCallback(() => setMobileMenuOpen(false), []);
 
@@ -46,28 +49,30 @@ export default function Header({ onMenuOpen, variant = 'default', currency: curr
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <Link href="/" aria-label="DESIGNVAULT — Trang chủ" className={`shrink-0 font-serif font-bold tracking-wider text-white transition-all duration-500 ${scrolled ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}>
+        <Link href="/" aria-label="DESIGNVAULT — Trang chủ" className={`shrink-0 font-serif font-bold tracking-wider text-white transition-all duration-500 ${scrolled ? 'text-[14px] min-[360px]:text-lg sm:text-xl' : 'text-[15px] min-[360px]:text-xl sm:text-2xl'}`}>
           DESIGNVAULT
         </Link>
 
         {!isAuthHeader && (
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 xl:flex">
-            {[
-              ['KHÁM PHÁ', '/explore'],
-              ['DANH MỤC', '/categories'],
-              ['BỘ SƯU TẬP', '/explore?sort=trending'],
-              ['BÀI VIẾT', '/articles'],
-            ].map(([item, href]) => (
-              <Link key={item} href={href} className="group relative whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium tracking-wider text-[#C4C4CC] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
-                {item}
-                <span className="absolute bottom-1 left-3 h-px w-0 bg-white transition-all duration-300 group-hover:w-[calc(100%-1.5rem)]" />
-              </Link>
-            ))}
+            <Link href="/explore" className="group relative whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium tracking-wider text-[#C4C4CC] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
+              KHÁM PHÁ
+              <span className="absolute bottom-1 left-3 h-px w-0 bg-white transition-all duration-300 group-hover:w-[calc(100%-1.5rem)]" />
+            </Link>
+            <DesktopCategoryDropdown />
+            <Link href="/explore?sort=trending" className="group relative whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium tracking-wider text-[#C4C4CC] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
+              BỘ SƯU TẬP
+              <span className="absolute bottom-1 left-3 h-px w-0 bg-white transition-all duration-300 group-hover:w-[calc(100%-1.5rem)]" />
+            </Link>
+            <Link href="/articles" className="group relative whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium tracking-wider text-[#C4C4CC] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8]">
+              BÀI VIẾT
+              <span className="absolute bottom-1 left-3 h-px w-0 bg-white transition-all duration-300 group-hover:w-[calc(100%-1.5rem)]" />
+            </Link>
           </nav>
         )}
 
         {!isAuthHeader && (
-          <div className="hidden items-center gap-1 lg:flex">
+          <div className="hidden items-center gap-1 xl:flex">
             {showCurrencyToggle && <button
               type="button"
               onClick={onCurrencyToggle ?? toggleCurrency}
@@ -96,15 +101,19 @@ export default function Header({ onMenuOpen, variant = 'default', currency: curr
         )}
 
         {!isAuthHeader && (
-          <div className="flex items-center gap-2 xl:hidden">
-            <Link href="/search" aria-label="Tìm kiếm" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-[#8E8E93] hover:text-white lg:hidden">
+          <div className="flex items-center gap-1 xl:hidden">
+            <Link href={user ? '/account' : '/login'} aria-label={user ? 'Tài khoản' : 'Đăng nhập'} title={user ? 'Tài khoản' : 'Đăng nhập'} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#C4C4CC] transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
+              {user?.avatar && failedAvatarUrl !== user.avatar ? <Image src={user.avatar} alt="" width={30} height={30} onError={() => setFailedAvatarUrl(user.avatar ?? '')} className="h-[30px] w-[30px] rounded-full object-cover" /> : <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-1.5a7 7 0 0 1 14 0V21" /></svg>}
+            </Link>
+            <Link href="/search" aria-label="Tìm kiếm" className="hidden min-h-11 min-w-11 items-center justify-center rounded-lg text-sm text-[#8E8E93] hover:text-white md:inline-flex">
               <span aria-hidden="true">⌕</span>
             </Link>
-            <Link href="/cart" aria-label={`Giỏ hàng${itemCount > 0 ? `, ${itemCount} sản phẩm` : ''}`} className="relative inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-[#8E8E93] hover:text-white lg:hidden">
-              <span aria-hidden="true">Giỏ</span>
+            <Link href="/cart" aria-label={`Giỏ hàng${itemCount > 0 ? `, ${itemCount} sản phẩm` : ''}`} title="Giỏ hàng" className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#C4C4CC] hover:bg-white/5 hover:text-white">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" /></svg>
               {itemCount > 0 && <span className="absolute right-0 top-0 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6366F1] px-1 text-[10px] text-white">{itemCount}</span>}
             </Link>
             <button
+              type="button"
               data-site-menu-trigger
               aria-label={mobileMenuOpen ? 'Đóng danh mục' : 'Mở danh mục'}
               aria-expanded={mobileMenuOpen}

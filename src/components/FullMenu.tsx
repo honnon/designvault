@@ -1,24 +1,24 @@
 'use client';
-import { useEffect, useRef } from 'react';
-import { motion, AnimatePresence, Variants } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, Variants, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { CATALOG_CATEGORIES } from '@/constants/catalog-navigation';
 
 interface FullMenuProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const menuItems = [
-  { id: '01', title: 'ICON & VECTOR', subtitle: 'SVG, PNG, Duotone, Solid & Line Sets', href: '/categories/icon' },
-  { id: '02', title: 'FONT & TYPOGRAPHY', subtitle: 'Variable Fonts, Serif, Display & Sans', href: '/categories/font-typography' },
-  { id: '03', title: 'STOCK PHOTOS & BG', subtitle: '8K Textures, Abstract & Studio Backgrounds', href: '/categories/stock-photos-backgrounds' },
-  { id: '04', title: 'MOCKUPS & SCENES', subtitle: 'Devices, Packaging, Stationery PSDs', href: '/categories/mockups' },
-];
-
 export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { user } = useAuth();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const closeMenu = () => {
+    setCategoriesOpen(false);
+    onClose();
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,14 +74,13 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
 
   const accountLinks: [string, string][] = [
     ['Khám phá', '/explore'],
-    ['Danh mục', '/categories'],
+    ['Tất cả danh mục', '/categories'],
     ['Bộ sưu tập', '/explore?sort=trending'],
     ['Bài viết', '/articles'],
     ['Tìm kiếm', '/search'],
-    ['Yêu thích', '/account/wishlist'],
     ['Giỏ hàng', '/cart'],
     ['Bảng giá', '/pricing'],
-    ['Tài khoản', '/account'],
+    ...(user ? [['Yêu thích', '/account/wishlist'] as [string, string], ['Tài khoản', '/account'] as [string, string]] : [['Đăng nhập', '/login'] as [string, string], ['Tạo tài khoản', '/register'] as [string, string]]),
     ...(user?.role === 'seller' ? [['Seller Studio', '/seller'] as [string, string]] : []),
     ...(user && user.role !== 'seller' && user.role !== 'admin' ? [['Đăng ký seller', '/seller/apply'] as [string, string]] : []),
   ];
@@ -97,7 +96,7 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={closeMenu}
           />
           <motion.div
             id="site-navigation-menu"
@@ -113,7 +112,7 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#06B6D4]">Menu</p>
               <button
                 ref={closeButtonRef}
-                onClick={onClose}
+                onClick={closeMenu}
                 aria-label="Đóng menu điều hướng"
                 className="inline-flex min-h-11 items-center rounded-lg border border-white/15 px-4 text-sm tracking-wider text-white transition-colors hover:border-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]"
               >
@@ -124,27 +123,50 @@ export default function FullMenu({ isOpen, onClose }: FullMenuProps) {
             <motion.div variants={containerVariants} initial="hidden" animate="visible" exit="exit" className="flex flex-col gap-6">
               <motion.div variants={itemVariants} className="grid grid-cols-2 gap-2">
                 {accountLinks.map(([label, href]) => (
-                  <Link key={label} href={href} onClick={onClose} className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-3 text-sm text-[#D4D4D8] transition-colors hover:border-white/30 hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
+                  <Link key={label} href={href} onClick={closeMenu} className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-3 text-sm text-[#D4D4D8] transition-colors hover:border-white/30 hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
                     {label}
                   </Link>
                 ))}
               </motion.div>
 
-              <div className="space-y-1 border-t border-white/10 pt-4">
-                {menuItems.map((item) => (
-                  <motion.div key={item.id} variants={itemVariants}>
-                    <Link href={item.href} onClick={onClose} className="block rounded-xl px-3 py-3 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
-                      <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-sm text-[#8E8E93]">{item.id}</span>
-                        <div>
-                          <h2 className="font-serif text-xl font-bold text-white sm:text-2xl">{item.title}</h2>
-                          <p className="mt-1 text-xs uppercase tracking-wider text-[#8E8E93]">{item.subtitle}</p>
-                        </div>
+              <motion.section variants={itemVariants} className="border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  aria-expanded={categoriesOpen}
+                  aria-controls="mobile-category-submenu"
+                  onClick={() => setCategoriesOpen((open) => !open)}
+                  className="flex min-h-12 w-full touch-manipulation items-center justify-between rounded-xl px-3 text-left text-sm font-semibold text-white transition-colors hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]"
+                >
+                  <span>Danh mục sản phẩm</span>
+                  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`text-[#A5B4FC] transition-transform duration-200 ${categoriesOpen ? 'rotate-180' : ''}`}>
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <AnimatePresence initial={false}>
+                  {categoriesOpen && (
+                    <motion.div
+                      id="mobile-category-submenu"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div className="grid gap-2 px-1 pb-2 pt-1 sm:grid-cols-2">
+                        {CATALOG_CATEGORIES.map((category) => (
+                          <Link key={category.id} href={category.href} onClick={closeMenu} className="group flex min-h-14 touch-manipulation items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2 transition-colors hover:border-white/25 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-[#F4F4F5]">{category.label}</span>
+                              <span className="mt-0.5 block text-xs leading-5 text-[#858590]">{category.description}</span>
+                            </span>
+                            <span aria-hidden="true" className="shrink-0 text-[#71717A] transition-transform group-hover:translate-x-1 group-hover:text-[#A5B4FC]">→</span>
+                          </Link>
+                        ))}
                       </div>
-                    </Link>
-                  </motion.div>
-                ))}
-              </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.section>
             </motion.div>
           </motion.div>
         </>

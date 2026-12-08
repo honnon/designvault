@@ -21,7 +21,9 @@ export default function ProductDetailClient({
   product: Product;
   relatedProducts?: Product[];
 }) {
-  const [activeImage, setActiveImage] = useState(product.gallery.find(Boolean) ?? product.thumbnail ?? '');
+  const gallery = Array.from(new Set([product.thumbnail, ...product.gallery].filter(Boolean)));
+  const [activeImage, setActiveImage] = useState(gallery[0] ?? '');
+  const [failedImages, setFailedImages] = useState<string[]>([]);
   const [imageFailed, setImageFailed] = useState(false);
   const [currency, setCurrency] = useState<'vnd' | 'usd'>('vnd');
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -40,7 +42,6 @@ export default function ProductDetailClient({
   const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
   const router = useRouter();
   const related = relatedProducts;
-  const gallery = Array.from(new Set([product.thumbnail, ...product.gallery].filter(Boolean)));
 
   useEffect(() => {
     let active = true;
@@ -158,12 +159,17 @@ export default function ProductDetailClient({
                 <div role="img" aria-label={`Ảnh xem trước ${product.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] p-6 text-center">
                   <span className="font-display text-5xl font-semibold text-white/80">DV</span><span className="text-[10px] uppercase tracking-[0.22em] text-white/45">{product.category}</span>
                 </div>
-              ) : <Image src={activeImage} alt={product.title} fill preload sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 60vw, 720px" onError={() => setImageFailed(true)} className="object-cover" />}
+              ) : <Image src={activeImage} alt={product.title} fill preload sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 60vw, 720px" onError={() => {
+                const nextImage = gallery.find((image) => image !== activeImage && !failedImages.includes(image));
+                setFailedImages((current) => [...current, activeImage]);
+                if (nextImage) setActiveImage(nextImage);
+                else setImageFailed(true);
+              }} className="object-cover" />}
               <span className="absolute bottom-4 left-4 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/75 backdrop-blur">Ảnh xem trước</span>
             </div>
             <p className="mt-3 text-xs leading-5 text-[#858590]">{UI_STRINGS.previewOnly}</p>
             {gallery.length > 1 && <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3">
-              {gallery.map((image, index) => <button key={image} type="button" aria-label={`Xem ảnh ${index + 1} của ${product.title}`} aria-pressed={activeImage === image} onClick={() => { setActiveImage(image); setImageFailed(false); }} className={`relative aspect-video overflow-hidden rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8] ${activeImage === image ? 'border-[#A5B4FC]' : 'border-white/10 hover:border-white/30'}`}><Image src={image} alt="" fill sizes="(max-width: 639px) 23vw, 140px" className="object-cover" /></button>)}
+              {gallery.map((image, index) => <button key={image} type="button" aria-label={`Xem ảnh ${index + 1} của ${product.title}`} aria-pressed={activeImage === image} onClick={() => { setActiveImage(image); setImageFailed(failedImages.includes(image)); }} className={`relative aspect-video overflow-hidden rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8] ${activeImage === image ? 'border-[#A5B4FC]' : 'border-white/10 hover:border-white/30'}`}><Image src={image} alt="" fill sizes="(max-width: 639px) 23vw, 140px" className="object-cover" /></button>)}
             </div>
             }
           </div>

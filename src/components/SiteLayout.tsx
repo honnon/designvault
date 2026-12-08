@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import MobileNav from '@/components/MobileNav';
@@ -25,7 +24,6 @@ export default function SiteLayout({
   currency,
   showCurrencyToggle = true,
 }: SiteLayoutProps) {
-  const router = useRouter();
   const { itemCount } = useCart();
 
   return (
@@ -34,11 +32,7 @@ export default function SiteLayout({
       <div className={flush ? '' : 'site-page'}>{children}</div>
       {footer && <Footer />}
       {mobileNav && headerVariant !== 'auth' && (
-        <MobileNav
-          onSearchClick={() => router.push('/search')}
-          onCategoryClick={() => document.querySelector<HTMLButtonElement>('[data-site-menu-trigger]')?.click()}
-          cartCount={itemCount}
-        />
+        <MobileNav cartCount={itemCount} />
       )}
     </div>
   );

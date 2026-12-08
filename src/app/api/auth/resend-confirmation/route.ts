@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/server/supabase-rest';
-import { createSupabaseServerClient } from '@/server/supabase-server';
+import { createSupabaseSignupClient } from '@/server/supabase-signup';
 import { getAuthRedirectUrl, getSignupNextPath, safeAuthReturnTo } from '@/server/auth-redirect';
 import { getSupabaseAuthCooldownSeconds, getSupabaseAuthErrorMessage } from '@/server/auth-errors';
 
@@ -26,13 +26,13 @@ export async function POST(request: Request) {
 
   let emailRedirectTo: string;
   try {
-    emailRedirectTo = getAuthRedirectUrl(request, getSignupNextPath(safeAuthReturnTo(body?.returnTo)));
+    emailRedirectTo = getAuthRedirectUrl(request, getSignupNextPath(safeAuthReturnTo(body?.returnTo)), '/auth/confirm');
   } catch {
     return NextResponse.json({ error: 'Địa chỉ callback email chưa được cấu hình cho môi trường này.' }, { status: 503 });
   }
 
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = createSupabaseSignupClient();
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email,
@@ -52,5 +52,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Không thể kết nối Supabase Auth. Vui lòng thử lại sau.' }, { status: 503 });
   }
 
-  return NextResponse.json({ message: 'Nếu tài khoản cần xác nhận, một email mới sẽ được gửi. Hãy dùng email mới nhất.' });
+  return NextResponse.json({ message: 'Nếu tài khoản chưa xác nhận, email mới sẽ được gửi đến đúng địa chỉ đã nhập. Nếu đã xác nhận, sẽ không có email mới; hãy đăng nhập.' });
 }

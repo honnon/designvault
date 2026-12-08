@@ -205,7 +205,7 @@ html, body {
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 390px) {
+@media (min-width: 640px) {
   .resource-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

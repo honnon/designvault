@@ -63,6 +63,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
       setSoftwareOptions(['Tất cả', 'Figma', 'Adobe Photoshop', 'Adobe Illustrator', 'Web Standard']);
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
+      setCategories(['Tất cả', 'Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups']);
       setError(err instanceof Error ? err.message : 'Không thể tải bộ lọc.');
     });
     return () => controller.abort();
@@ -113,10 +114,10 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
   return (
     <SiteLayout>
       <section className="site-container">
-        <div className="mb-10 flex flex-col justify-between gap-6 border-b border-white/[0.08] pb-8 md:flex-row md:items-end md:pb-10">
+        <div className="mb-6 flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-7 md:mb-10 md:flex-row md:items-end md:gap-6 md:pb-10">
           <div>
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#67D9E8]">DESIGNVAULT MARKETPLACE <span className="px-2 text-white/20">/</span> KHÁM PHÁ</p>
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-[#A1A1AA]">Khám phá những bộ tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn.</p>
           </div>
           <Link href="/" className="inline-flex min-h-11 items-center self-start rounded-full border border-white/10 px-4 text-sm text-[#C4C4CC] transition-colors hover:border-white/30 hover:text-white md:self-auto">Về trang chủ <span className="ml-2" aria-hidden="true">→</span></Link>
@@ -128,33 +129,60 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
             <div><p className="text-sm font-semibold text-white">Lọc kho tài nguyên</p><p className="mt-0.5 text-xs text-[#858590]">Thu hẹp kết quả theo nhu cầu của bạn</p></div>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <label className="sr-only" htmlFor="explore-search">Tìm tài nguyên</label>
-          <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20" />
-          <label className="sr-only" htmlFor="explore-category">Danh mục</label>
-          <select id="explore-category" value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
-            {categories.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="explore-software">Phần mềm</label>
-          <select id="explore-software" value={software} onChange={(event) => setSoftware(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
-            {softwareOptions.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="explore-price-model">Loại gói</label>
-          <select id="explore-price-model" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
-            <option value="all">Tất cả</option>
-            <option value="free">Miễn phí</option>
-            <option value="pro">Gói Pro / VIP</option>
-            <option value="premium">Cao cấp</option>
-          </select>
-          <label className="sr-only" htmlFor="explore-sort">Sắp xếp</label>
-          <select id="explore-sort" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
-            <option value="featured">Nổi bật</option>
-            <option value="popular">Xu hướng</option>
-            <option value="rating">Đánh giá cao</option>
-            <option value="newest">Mới nhất</option>
-            <option value="price-low">Giá thấp đến cao</option>
-            <option value="price-high">Giá cao đến thấp</option>
-          </select>
+            <label className="sr-only" htmlFor="explore-search">Tìm tài nguyên</label>
+            <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20" />
+            <label className="sr-only" htmlFor="explore-category">Danh mục</label>
+            <select id="explore-category" value={category} onChange={(event) => setCategory(event.target.value)} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
+              {categories.map((item) => <option key={item}>{item}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="explore-software">Phần mềm</label>
+            <select id="explore-software" value={software} onChange={(event) => setSoftware(event.target.value)} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
+              {softwareOptions.map((item) => <option key={item}>{item}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="explore-price-model">Loại gói</label>
+            <select id="explore-price-model" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
+              <option value="all">Tất cả</option>
+              <option value="free">Miễn phí</option>
+              <option value="pro">Gói Pro / VIP</option>
+              <option value="premium">Cao cấp</option>
+            </select>
+            <label className="sr-only" htmlFor="explore-sort">Sắp xếp</label>
+            <select id="explore-sort" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
+              <option value="featured">Nổi bật</option>
+              <option value="popular">Xu hướng</option>
+              <option value="rating">Đánh giá cao</option>
+              <option value="newest">Mới nhất</option>
+              <option value="price-low">Giá thấp đến cao</option>
+              <option value="price-high">Giá cao đến thấp</option>
+            </select>
           </div>
+          <nav aria-label="Lọc nhanh theo danh mục" className="md:hidden">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categories.map((item) => {
+                const label = item === 'Font & Typography' ? 'Font' : item === 'Stock Photos & Backgrounds' ? 'Ảnh & nền' : item;
+                return <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`min-h-11 shrink-0 snap-start touch-manipulation rounded-full border px-4 text-sm transition-colors ${category === item ? 'border-[#A5B4FC] bg-[#818CF8]/15 text-white' : 'border-white/10 bg-[#09090B] text-[#A1A1AA] hover:border-white/25 hover:text-white'}`}>{label}</button>;
+              })}
+            </div>
+          </nav>
+          <details className="group md:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl border border-white/10 bg-[#09090B] px-4 text-sm text-[#C4C4CC] [&::-webkit-details-marker]:hidden">
+              <span>Bộ lọc khác</span><span aria-hidden="true" className="text-[#A5B4FC] transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="sr-only" htmlFor="explore-software-mobile">Phần mềm</label>
+              <select id="explore-software-mobile" value={software} onChange={(event) => setSoftware(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
+                {softwareOptions.map((item) => <option key={item}>{item}</option>)}
+              </select>
+              <label className="sr-only" htmlFor="explore-price-model-mobile">Loại tài nguyên</label>
+              <select id="explore-price-model-mobile" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
+                <option value="all">Mọi mức giá</option><option value="free">Miễn phí</option><option value="pro">Gói Pro / VIP</option><option value="premium">Cao cấp</option>
+              </select>
+              <label className="sr-only" htmlFor="explore-sort-mobile">Sắp xếp</label>
+              <select id="explore-sort-mobile" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 sm:col-span-2">
+                <option value="featured">Nổi bật</option><option value="popular">Xu hướng</option><option value="rating">Đánh giá cao</option><option value="newest">Mới nhất</option><option value="price-low">Giá thấp đến cao</option><option value="price-high">Giá cao đến thấp</option>
+              </select>
+            </div>
+          </details>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
             <p className="text-sm text-[#A1A1AA]" aria-live="polite">{loading ? 'Đang cập nhật kết quả...' : <><strong className="font-semibold text-white">{products.length}</strong> tài nguyên</>}</p>
             {hasActiveFilters && <button type="button" onClick={clearFilters} className="min-h-10 rounded-lg px-3 text-sm text-[#C7D2FE] transition-colors hover:bg-white/[0.06]">Xóa tất cả bộ lọc</button>}
