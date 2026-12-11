@@ -58,14 +58,20 @@ export default function AssetCard({
             <span className="max-w-full text-xs uppercase tracking-[0.18em] text-white/45">{asset.categoryTag || asset.category || 'DesignVault'}</span>
           </div>
         ) : (
-          <Image
-            src={activeImage}
-            alt={asset.title}
-            fill
-            sizes="(max-width: 389px) 100vw, (max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
-            onError={() => setImageIndex((index) => index + 1)}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+          <>
+            <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] p-6 text-center">
+              <span className="font-serif text-3xl font-bold text-white/80">DV</span>
+              <span className="max-w-full text-xs uppercase tracking-[0.18em] text-white/45">{asset.categoryTag || asset.category || 'DesignVault'}</span>
+            </div>
+            <Image
+              src={activeImage}
+              alt={asset.title}
+              fill
+              sizes="(max-width: 389px) 100vw, (max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
+              onError={() => setImageIndex((index) => index + 1)}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          </>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#121215] via-transparent to-transparent opacity-80" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">

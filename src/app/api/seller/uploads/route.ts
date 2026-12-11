@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/auth';
-import { store } from '@/server/store';
-import { savePrivateUpload } from '@/server/storage';
 import crypto from 'node:crypto';
 import { isSupabaseConfigured } from '@/server/supabase-rest';
 import { createSupabaseServerClient } from '@/server/supabase-server';
@@ -64,7 +62,5 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ file: { path: objectPath, url:publicUrl, contentType: fileType.contentType, size: file.size, kind:isPreview?'preview':'product' } }, { status: 201 });
   }
-  const product = store.getProduct(productId);
-  if (!product || (user.role !== 'admin' && product.sellerId !== user.id)) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
-  try { return NextResponse.json({ file: await savePrivateUpload(file) }, { status: 201 }); } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Upload rejected' }, { status: 422 }); }
+  return NextResponse.json({ error: 'Tải tệp Seller cần Supabase Storage được cấu hình. Hiện chưa lưu tệp local để tránh báo thành công giả.' }, { status: 503 });
 }

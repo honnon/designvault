@@ -1,41 +1,90 @@
 'use client';
-import { FormEvent, useState } from 'react';
+
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Header from '@/components/Header';
 import RequireSeller from '@/components/RequireSeller';
+import SellerStudioShell from '@/components/SellerStudioShell';
+import type { Category } from '@/types';
+
 export default function NewSellerProductPage() { return <RequireSeller><NewProduct /></RequireSeller>; }
+
 function NewProduct() {
   const router = useRouter();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryId, setCategoryId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [subcategory, setSubcategory] = useState('');
+  const [tags, setTags] = useState('');
+  const [formats, setFormats] = useState('ZIP');
+  const [software, setSoftware] = useState('');
+  const [license, setLicense] = useState('Commercial Use');
   const [isFree, setIsFree] = useState(true);
   const [priceVnd, setPriceVnd] = useState('');
   const [priceUsd, setPriceUsd] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    fetch('/api/categories', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? 'Không thể tải danh mục.');
+        const active = (data.categories ?? []).filter((item: Category) => item.isActive);
+        setCategories(active);
+        setCategoryId(active[0]?.id ?? '');
+      })
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Không thể tải danh mục.'))
+      .finally(() => setLoadingCategories(false));
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setSaving(true);
     setError('');
     try {
       const response = await fetch('/api/seller/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, isFree, priceVnd: Number(priceVnd || 0), priceUsd: Number(priceUsd || 0) }),
+        body: JSON.stringify({
+          title, description, categoryId, subcategory, tags, formats, software, license, isFree,
+          priceVnd: Number(priceVnd || 0), priceUsd: Number(priceUsd || 0),
+        }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || typeof data.product?.id !== 'string') {
-        setError(typeof data.error === 'string' ? data.error : 'Không thể tạo sản phẩm.');
-        return;
-      }
+      if (!response.ok || typeof data.product?.id !== 'string') throw new Error(data.error ?? 'Không thể tạo sản phẩm.');
       router.push(`/seller/products/${encodeURIComponent(data.product.id)}/edit`);
-    } catch {
-      setError('Không thể kết nối máy chủ để tạo sản phẩm.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không thể kết nối để tạo sản phẩm.');
     } finally {
       setSaving(false);
     }
   }
 
-  return <main className="min-h-screen bg-[#08080A] text-white"><Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} /><section className="mx-auto max-w-2xl px-6 pb-24 pt-36"><h1 className="font-serif text-5xl font-bold">Tạo sản phẩm</h1><p className="mt-3 text-sm text-[#A1A1AA]">Bản nháp sẽ được lưu vào Supabase. Sau khi tạo, bạn có thể tải ảnh preview và tệp sản phẩm lên.</p><form onSubmit={submit} className="mt-8 rounded-2xl border border-[#232328] bg-[#121215] p-6"><label className="block text-sm">Tên sản phẩm<input required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} className="field mt-2" /></label><label className="mt-5 block text-sm">Mô tả<textarea required value={description} onChange={(e) => setDescription(e.target.value)} className="field mt-2 min-h-32" /></label><label className="mt-5 flex items-center gap-3 text-sm"><input type="checkbox" checked={isFree} onChange={(e) => setIsFree(e.target.checked)} /> Sản phẩm miễn phí</label>{!isFree && <div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="block text-sm">Giá VND<input type="number" min="0" step="1000" value={priceVnd} onChange={(e) => setPriceVnd(e.target.value)} className="field mt-2" /></label><label className="block text-sm">Giá USD<input type="number" min="0" step="0.01" value={priceUsd} onChange={(e) => setPriceUsd(e.target.value)} className="field mt-2" /></label><p className="text-xs text-amber-300 sm:col-span-2">Thanh toán chưa được cấu hình; sản phẩm trả phí sẽ ở trạng thái nháp và chưa thể bán.</p></div>}{error && <p role="alert" className="mt-4 text-rose-300">{error}</p>}<button disabled={saving} className="primary mt-6 disabled:cursor-wait disabled:opacity-60">{saving ? 'Đang lưu…' : 'Lưu bản nháp'}</button></form></section></main>;
+  return <SellerStudioShell title="Tạo sản phẩm" description="Sản phẩm mới được lưu ở trạng thái bản nháp. Thêm ảnh preview và tệp nguồn trước khi gửi Admin duyệt.">
+    {categories.length === 0 && !loadingCategories && <p role="alert" className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm text-amber-100">Chưa có danh mục hoạt động. Hãy nhờ Admin tạo hoặc bật danh mục trước.</p>}
+    <form onSubmit={submit} className="space-y-5 rounded-2xl border border-white/10 bg-[#121215] p-5 sm:p-7">
+      <label className="block text-sm">Tên sản phẩm<input required minLength={2} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} className="field mt-2" /></label>
+      <label className="block text-sm">Mô tả<textarea required minLength={5} maxLength={20000} value={description} onChange={(event) => setDescription(event.target.value)} className="field mt-2 min-h-36" /></label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">Danh mục<select required disabled={loadingCategories || categories.length === 0} value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className="field mt-2"><option value="">Chọn danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label className="block text-sm">Danh mục con / loại tài nguyên<input maxLength={100} value={subcategory} onChange={(event) => setSubcategory(event.target.value)} placeholder="Ví dụ: SVG Icons" className="field mt-2" /></label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">Thẻ, cách nhau bằng dấu phẩy<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="minimal, editorial, icon" className="field mt-2" /></label>
+        <label className="block text-sm">Định dạng tệp<input value={formats} onChange={(event) => setFormats(event.target.value)} placeholder="ZIP, SVG, PNG" className="field mt-2" /></label>
+        <label className="block text-sm">Phần mềm tương thích<input value={software} onChange={(event) => setSoftware(event.target.value)} placeholder="Figma, Photoshop" className="field mt-2" /></label>
+        <label className="block text-sm">Giấy phép sử dụng<input maxLength={100} value={license} onChange={(event) => setLicense(event.target.value)} className="field mt-2" /></label>
+      </div>
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={isFree} onChange={(event) => setIsFree(event.target.checked)} /> Sản phẩm miễn phí</label>
+      {!isFree && <div className="grid gap-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 sm:grid-cols-2">
+        <label className="block text-sm">Giá VND<input required type="number" min="0" step="1000" value={priceVnd} onChange={(event) => setPriceVnd(event.target.value)} className="field mt-2" /></label>
+        <label className="block text-sm">Giá USD<input required type="number" min="0" step="0.01" value={priceUsd} onChange={(event) => setPriceUsd(event.target.value)} className="field mt-2" /></label>
+        <p className="text-xs leading-5 text-amber-100 sm:col-span-2">Giá chỉ lưu cùng sản phẩm. Cổng thanh toán chưa triển khai; checkout hiện chỉ tạo đơn chờ, không thu tiền tự động.</p>
+      </div>}
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      <button disabled={saving || loadingCategories || categories.length === 0} className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Đang lưu…' : 'Lưu bản nháp và thêm tệp'}</button>
+    </form>
+  </SellerStudioShell>;
 }

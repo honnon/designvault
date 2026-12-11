@@ -451,6 +451,7 @@ export const store = {
       tagline: productInput.tagline ?? (description.slice(0, 80) || 'Marketplace product'),
       description,
       category: (productInput.category as AssetCategory) ?? 'Icon',
+      categoryId: productInput.categoryId,
       categoryTag: productInput.categoryTag,
       subcategory: productInput.subcategory,
       creator: { name: productInput.creator?.name ?? user?.name ?? 'Seller', avatar: productInput.creator?.avatar ?? user?.avatar ?? 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80', id: userId, slug: productInput.creator?.slug ?? slugify(productInput.creator?.name ?? user?.name ?? 'seller') },
@@ -485,7 +486,6 @@ export const store = {
   getSellerSales(userId: string) {
     const data = load();
     return data.orders
-      .filter((order) => order.status === 'completed' && (order.paymentStatus === 'paid' || !order.paymentStatus))
       .flatMap((order) => order.items
         .filter((item) => item.sellerId === userId || data.products.some((product) => product.id === item.productId && product.sellerId === userId))
         .map((item, index) => {
@@ -499,7 +499,8 @@ export const store = {
             amountVnd: item.priceVnd * quantity,
             amountUsd: item.priceUsd * quantity,
             status: order.status,
-            paymentStatus: order.paymentStatus ?? 'paid',
+            paymentStatus: order.paymentStatus ?? (order.status === 'completed' ? 'paid' : 'pending'),
+            currency: order.currency?.toUpperCase() ?? 'VND',
             createdAt: order.createdAt,
           };
         }));

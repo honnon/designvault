@@ -6,8 +6,11 @@ import { isSupabaseConfigured } from '@/server/supabase-rest';
 import { createSupabaseServerClient } from '@/server/supabase-server';
 import type { PublicUpdate } from '@/types/supabase';
 export async function GET() {
-  try { return NextResponse.json({ categories: await listPublicCategories(), source: isSupabaseConfigured() ? 'supabase' : 'json-store' }); }
-  catch { return NextResponse.json({ error: 'Catalog service is temporarily unavailable.' }, { status: 503 }); }
+  try { return NextResponse.json({ categories: await listPublicCategories() }); }
+  catch (error) {
+    console.error('[api/categories] Catalog request failed.', error);
+    return NextResponse.json({ error: 'Catalog service is temporarily unavailable.' }, { status: 503 });
+  }
 }
 export async function POST(request: Request) {
   const user=await currentUser();if(user?.role!=='admin')return NextResponse.json({error:'Forbidden'},{status:403});const body=await request.json();

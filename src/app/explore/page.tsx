@@ -18,23 +18,32 @@ function ExploreRoute() {
   const params = useSearchParams();
   const initialQuery = params.get('q') ?? params.get('query') ?? '';
   const initialCategory = params.get('category') ?? 'Tất cả';
+  const initialSubcategory = params.get('sub') ?? '';
+  const rawPriceModel = params.get('priceModel');
+  const initialPriceModel: PriceModel = params.get('filter') === 'free' || params.get('free') === 'true'
+    ? 'free'
+    : rawPriceModel && ['all', 'free', 'pro', 'premium'].includes(rawPriceModel)
+      ? rawPriceModel as PriceModel
+      : 'all';
   const rawSort = params.get('sort');
   const initialSort: SortOption = rawSort === 'trending'
     ? 'popular'
     : rawSort && ['featured', 'popular', 'rating', 'newest', 'price-low', 'price-high'].includes(rawSort)
       ? rawSort as SortOption
       : 'featured';
-  return <ExploreContent key={`${initialQuery}:${initialCategory}:${initialSort}`} initialQuery={initialQuery} initialCategory={initialCategory} initialSort={initialSort} />;
+  return <ExploreContent key={`${initialQuery}:${initialCategory}:${initialSubcategory}:${initialPriceModel}:${initialSort}`} initialQuery={initialQuery} initialCategory={initialCategory} initialSubcategory={initialSubcategory} initialPriceModel={initialPriceModel} initialSort={initialSort} />;
 }
 
-function ExploreContent({ initialQuery, initialCategory, initialSort }: { initialQuery: string; initialCategory: string; initialSort: SortOption }) {
+function ExploreContent({ initialQuery, initialCategory, initialSubcategory, initialPriceModel, initialSort }: { initialQuery: string; initialCategory: string; initialSubcategory: string; initialPriceModel: PriceModel; initialSort: SortOption }) {
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
+  const [subcategory, setSubcategory] = useState(initialSubcategory);
   const [software, setSoftware] = useState('Tất cả');
-  const [priceModel, setPriceModel] = useState<PriceModel>('all');
+  const [priceModel, setPriceModel] = useState<PriceModel>(initialPriceModel);
   const [sort, setSort] = useState<SortOption>(initialSort);
   const [categories, setCategories] = useState<string[]>(['Tất cả']);
+  const [categoryRecords, setCategoryRecords] = useState<Category[]>([]);
   const [softwareOptions, setSoftwareOptions] = useState<string[]>(['Tất cả']);
   const [retry, setRetry] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
@@ -57,13 +66,14 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
       const names = (categoryData.categories ?? [])
         .filter((item: Category) => item.isActive && canonicalSet.has(item.name))
         .map((item: Category) => item.name);
-      setCategories(['Tất cả', ...Array.from(new Set<string>(names.length ? names : ['Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups']))]);
+      setCategoryRecords((categoryData.categories ?? []).filter((item: Category) => item.isActive));
+      setCategories(['Tất cả', ...Array.from(new Set<string>(names))]);
       const selectedCategory = (categoryData.categories ?? []).find((item: Category) => item.slug === initialCategory || item.name === initialCategory);
       if (selectedCategory) setCategory(selectedCategory.name);
       setSoftwareOptions(['Tất cả', 'Figma', 'Adobe Photoshop', 'Adobe Illustrator', 'Web Standard']);
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
-      setCategories(['Tất cả', 'Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups']);
+      setCategories(['Tất cả']);
       setError(err instanceof Error ? err.message : 'Không thể tải bộ lọc.');
     });
     return () => controller.abort();
@@ -79,8 +89,10 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
       const params = new URLSearchParams();
       if (debouncedQuery.trim()) params.set('query', debouncedQuery.trim());
       if (category !== 'Tất cả') params.set('category', category);
+      if (subcategory) params.set('sub', subcategory);
       if (software !== 'Tất cả') params.set('software', software);
-      if (priceModel !== 'all') params.set('priceModel', priceModel);
+      if (priceModel === 'free') params.set('free', 'true');
+      else if (priceModel !== 'all') params.set('priceModel', priceModel);
       if (sort) params.set('sort', sort);
 
       try {
@@ -99,24 +111,35 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
     return () => {
       controller.abort();
     };
-  }, [category, debouncedQuery, priceModel, retry, software, sort]);
+  }, [category, debouncedQuery, priceModel, retry, software, sort, subcategory]);
 
   function clearFilters() {
     setQuery('');
     setCategory('Tất cả');
+    setSubcategory('');
     setSoftware('Tất cả');
     setPriceModel('all');
     setSort('featured');
   }
 
-  const hasActiveFilters = Boolean(query.trim()) || category !== 'Tất cả' || software !== 'Tất cả' || priceModel !== 'all' || sort !== 'featured';
+  const hasActiveFilters = Boolean(query.trim()) || category !== 'Tất cả' || Boolean(subcategory) || software !== 'Tất cả' || priceModel !== 'all' || sort !== 'featured';
+  const selectedCategoryName = categoryRecords.find((item) => item.name === category || item.slug === category)?.name;
+  const selectedSubcategoryLabel = products.find((item) => slugify(item.subcategory ?? item.categoryTag ?? '') === subcategory)?.subcategory
+    ?? (subcategory ? subcategory.split('-').map((part) => part.charAt(0).toLocaleUpperCase('vi') + part.slice(1)).join(' ') : '');
+  const breadcrumb = query.trim()
+    ? ['TÌM KIẾM', query.trim()]
+    : priceModel === 'free'
+      ? ['TÀI NGUYÊN MIỄN PHÍ']
+      : [selectedCategoryName ?? (category !== 'Tất cả' ? category : 'KHÁM PHÁ'), ...(selectedSubcategoryLabel ? [selectedSubcategoryLabel] : [])];
 
   return (
     <SiteLayout>
       <section className="site-container">
         <div className="mb-6 flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-7 md:mb-10 md:flex-row md:items-end md:gap-6 md:pb-10">
           <div>
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#67D9E8]">DESIGNVAULT MARKETPLACE <span className="px-2 text-white/20">/</span> KHÁM PHÁ</p>
+            <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#67D9E8]" aria-label="Đường dẫn trang">
+              <span>DESIGNVAULT MARKETPLACE</span>{breadcrumb.map((part) => <span key={part} className="inline-flex items-center gap-2"><span className="text-white/20">/</span><span>{part}</span></span>)}
+            </p>
             <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-[#A1A1AA]">Khám phá những bộ tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn.</p>
           </div>
@@ -130,9 +153,9 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <label className="sr-only" htmlFor="explore-search">Tìm tài nguyên</label>
-            <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20" />
+            <input id="explore-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm icon, font chữ, ảnh stock, mockups..." className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 text-base text-white placeholder:text-white/45 outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:text-sm" />
             <label className="sr-only" htmlFor="explore-category">Danh mục</label>
-            <select id="explore-category" value={category} onChange={(event) => setCategory(event.target.value)} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
+            <select id="explore-category" value={category} onChange={(event) => { setCategory(event.target.value); setSubcategory(''); }} className="hidden min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 md:block">
               {categories.map((item) => <option key={item}>{item}</option>)}
             </select>
             <label className="sr-only" htmlFor="explore-software">Phần mềm</label>
@@ -160,7 +183,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
             <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {categories.map((item) => {
                 const label = item === 'Font & Typography' ? 'Font' : item === 'Stock Photos & Backgrounds' ? 'Ảnh & nền' : item;
-                return <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`min-h-11 shrink-0 snap-start touch-manipulation rounded-full border px-4 text-sm transition-colors ${category === item ? 'border-[#A5B4FC] bg-[#818CF8]/15 text-white' : 'border-white/10 bg-[#09090B] text-[#A1A1AA] hover:border-white/25 hover:text-white'}`}>{label}</button>;
+                return <button key={item} type="button" aria-pressed={category === item} onClick={() => { setCategory(item); setSubcategory(''); }} className={`min-h-11 shrink-0 snap-start touch-manipulation rounded-full border px-4 text-sm transition-colors ${category === item ? 'border-[#A5B4FC] bg-[#818CF8]/15 text-white' : 'border-white/10 bg-[#09090B] text-[#A1A1AA] hover:border-white/25 hover:text-white'}`}>{label}</button>;
               })}
             </div>
           </nav>
@@ -170,15 +193,15 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="sr-only" htmlFor="explore-software-mobile">Phần mềm</label>
-              <select id="explore-software-mobile" value={software} onChange={(event) => setSoftware(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
+              <select id="explore-software-mobile" value={software} onChange={(event) => setSoftware(event.target.value)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-base text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
                 {softwareOptions.map((item) => <option key={item}>{item}</option>)}
               </select>
               <label className="sr-only" htmlFor="explore-price-model-mobile">Loại tài nguyên</label>
-              <select id="explore-price-model-mobile" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
+              <select id="explore-price-model-mobile" value={priceModel} onChange={(event) => setPriceModel(event.target.value as PriceModel)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-base text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20">
                 <option value="all">Mọi mức giá</option><option value="free">Miễn phí</option><option value="pro">Gói Pro / VIP</option><option value="premium">Cao cấp</option>
               </select>
               <label className="sr-only" htmlFor="explore-sort-mobile">Sắp xếp</label>
-              <select id="explore-sort-mobile" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-sm text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 sm:col-span-2">
+              <select id="explore-sort-mobile" value={sort} onChange={(event) => setSort(event.target.value as SortOption)} className="min-h-12 rounded-xl border border-white/10 bg-[#09090B] px-4 py-3 text-base text-white outline-none focus:border-[#818CF8] focus:ring-2 focus:ring-[#818CF8]/20 sm:col-span-2">
                 <option value="featured">Nổi bật</option><option value="popular">Xu hướng</option><option value="rating">Đánh giá cao</option><option value="newest">Mới nhất</option><option value="price-low">Giá thấp đến cao</option><option value="price-high">Giá cao đến thấp</option>
               </select>
             </div>
@@ -190,7 +213,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
         </div>
 
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-[#C4C4CC]">{category === 'Tất cả' ? 'Tất cả tài nguyên' : category}</h2>
+          <h2 className="text-sm font-medium text-[#C4C4CC]">{priceModel === 'free' ? 'Tài nguyên miễn phí' : selectedSubcategoryLabel || (category === 'Tất cả' ? 'Tất cả tài nguyên' : selectedCategoryName ?? category)}</h2>
           <span className="text-xs text-[#71717A]">Cập nhật theo bộ lọc</span>
         </div>
 
@@ -219,4 +242,8 @@ function ExploreContent({ initialQuery, initialCategory, initialSort }: { initia
       </section>
     </SiteLayout>
   );
+}
+
+function slugify(value: string) {
+  return value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

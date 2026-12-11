@@ -7,6 +7,7 @@ export async function GET(request: Request) {
     const products = await listPublicProducts({
       query: params.get('q') ?? params.get('query'),
       category: params.get('category'),
+      subcategory: params.get('sub') ?? params.get('subcategory'),
       software: params.get('software'),
       free: params.get('free'),
       priceModel: params.get('priceModel'),
@@ -14,7 +15,8 @@ export async function GET(request: Request) {
       sort: params.get('sort'),
     });
     return NextResponse.json({ products: products.map(toPublicProduct) });
-  } catch {
+  } catch (error) {
+    console.error('[api/products] Catalog request failed.', error);
     return NextResponse.json({ error: 'Catalog service is temporarily unavailable.' }, { status: 503 });
   }
 }

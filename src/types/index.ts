@@ -40,6 +40,7 @@ export interface Product {
   tagline: string;
   description: string;
   category: AssetCategory;
+  categoryId?: string;
   categoryTag?: string;
   subcategory?: string;
   creator: ProductCreator;
