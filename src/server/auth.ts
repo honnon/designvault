@@ -66,7 +66,8 @@ export async function setSession(userId: string) {
 export async function clearSession() {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error('Không thể kết thúc phiên Supabase.');
     return;
   }
   const jar = await cookies();

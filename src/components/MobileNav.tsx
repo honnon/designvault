@@ -14,7 +14,7 @@ export default function MobileNav({ cartCount = 0 }: MobileNavProps) {
   const activeTab = pathname === '/cart' ? 'cart' : pathname.startsWith('/categories') ? 'category' : pathname === '/search' ? 'search' : pathname.startsWith('/account') || pathname.startsWith('/login') ? 'account' : null;
 
   return (
-    <nav aria-label="Điều hướng nhanh" className="md:hidden fixed bottom-0 left-0 right-0 z-[150] bg-black/80 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Điều hướng nhanh" className="dv-mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-[150] bg-black/80 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
       <div className="flex flex-row justify-around py-2">
         <Link
           href="/search"

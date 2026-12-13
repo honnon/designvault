@@ -1,0 +1,8 @@
+.page { position: relative; isolation: isolate; overflow: hidden; }
+.page::before { content: ''; position: absolute; z-index: -1; top: 46px; left: 50%; width: min(920px,130vw); height: 680px; transform: translateX(-50%); background: radial-gradient(ellipse at 50% 10%,rgba(75,89,199,.16),transparent 62%); pointer-events: none; }
+.card { position: relative; box-shadow: 0 24px 80px -50px rgba(78,96,236,.38); animation: auth-card-in .58s cubic-bezier(.2,.8,.2,1) both; }
+.card::before { content: ''; position: absolute; top: 0; right: 24px; left: 24px; height: 1px; background: linear-gradient(90deg,transparent,rgba(137,176,255,.66),transparent); }
+:global([data-theme='light']) .page::before { background: radial-gradient(ellipse at 50% 10%,rgba(88,130,215,.12),transparent 62%); }
+:global([data-theme='light']) .card { box-shadow: 0 22px 65px -40px rgba(52,88,163,.24); }
+@keyframes auth-card-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }

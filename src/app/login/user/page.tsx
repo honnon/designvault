@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthPageShell from '@/components/AuthPageShell';
 import { useAuth } from '@/context/AuthContext';
-import { isDevelopmentMockAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
+import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
 
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
@@ -23,6 +23,7 @@ function UserLoginForm() {
   const params = useSearchParams();
   const requestedReturnTo = params.get('returnTo');
   const destination = safeReturnTo(requestedReturnTo);
+  const googleError = params.get('authError');
   const registerHref = requestedReturnTo ? `/register?returnTo=${encodeURIComponent(destination)}` : '/register';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,6 +36,15 @@ function UserLoginForm() {
   const emailError = emailTouched && !validEmail(email) ? (email.trim() ? 'Vui lòng nhập email hợp lệ.' : 'Vui lòng nhập email.') : '';
   const passwordError = passwordTouched && !password ? 'Vui lòng nhập mật khẩu.' : '';
   const canSubmit = validEmail(email) && password.length > 0 && !loading;
+  const googleErrorMessage: Record<string, string> = {
+    google_supabase_not_configured: 'Đăng nhập Google chưa được cấu hình với Supabase.',
+    google_provider_not_configured: 'Google chưa được bật trong Supabase Auth.',
+    google_email_unverified: 'Không xác minh được email Google. Hãy thử tài khoản khác.',
+    google_profile_missing: 'Tài khoản Google chưa có hồ sơ trong hệ thống. Hãy liên hệ quản trị viên.',
+    google_account_locked: 'Tài khoản đã bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+    google_admin_not_allowed: 'Tài khoản quản trị viên cần đăng nhập bằng email và mật khẩu.',
+    google_login_failed: 'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
+  };
 
   async function finishLogin(demo = false) {
     setError('');
@@ -71,6 +81,11 @@ function UserLoginForm() {
       </div>
 
       <form onSubmit={submit} noValidate className="space-y-4">
+        {googleErrorMessage[googleError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleErrorMessage[googleError ?? '']}</p>}
+        {hasSupabaseAuthConfig && <>
+          <a href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#393940] bg-[#17171B] px-4 text-sm font-semibold text-white hover:bg-[#202025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]"><span aria-hidden="true" className="font-bold">G</span>Đăng nhập bằng Google</a>
+          <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-[#29292F]" />hoặc tiếp tục bằng email<span className="h-px flex-1 bg-[#29292F]" /></div>
+        </>}
         <div>
           <label htmlFor="user-login-email" className="mb-2 block text-sm font-medium">Email</label>
           <input

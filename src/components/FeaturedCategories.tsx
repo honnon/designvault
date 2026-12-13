@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Category } from '@/types';
+import styles from './FeaturedCategories.module.css';
 
 export default function FeaturedCategories() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -38,7 +39,7 @@ export default function FeaturedCategories() {
   return (
     <section id="danh-muc" className="site-section border-y border-white/5 bg-[#0D0D10]">
       <div className="site-container">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#06B6D4]">BẮT ĐẦU TỪ ĐÂU</p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">Danh mục nổi bật</h2>
@@ -61,20 +62,22 @@ export default function FeaturedCategories() {
             </button>
           </div>
         ) : categories.length ? (
-          <nav aria-label="Danh mục nổi bật" className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/categories/${category.slug}`}
-                className="surface-card group flex min-h-32 min-w-[78vw] snap-start flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[#818CF8]/60 hover:bg-[#19191F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8] sm:min-w-0"
-              >
-                <span className="font-semibold text-white">{category.name}</span>
-                <span className="mt-4 line-clamp-2 text-sm leading-6 text-[#A1A1AA]">
-                  {category.description || 'Khám phá tài nguyên trong danh mục này.'}
-                  <span aria-hidden="true" className="ml-2 text-[#A5B4FC] transition-transform group-hover:translate-x-1">→</span>
-                </span>
-              </Link>
-            ))}
+          <nav aria-label="Danh mục nổi bật" className={styles.viewport}>
+            <div className={styles.track}>
+              {[1, 0].map((copy) => <div key={copy} className={styles.group} aria-hidden={copy === 1 ? 'true' : undefined}>
+                {categories.map((category) => (
+                  <Link
+                    key={`${copy}-${category.id}`}
+                    href={`/categories/${category.slug}`}
+                    tabIndex={copy === 1 ? -1 : undefined}
+                    className={`surface-card group ${styles.card}`}
+                  >
+                    <span className={styles.title}>{category.name}</span>
+                    <span className={styles.description}>{category.description || 'Khám phá tài nguyên trong danh mục này.'}</span>
+                  </Link>
+                ))}
+              </div>)}
+            </div>
           </nav>
         ) : (
           <div className="surface-card rounded-2xl p-6 text-sm text-[#A1A1AA]">

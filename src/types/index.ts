@@ -194,6 +194,7 @@ export interface MembershipPlan {
   name: string;
   priceVnd: number;
   priceUsd: number;
+  billingInterval?: 'month' | 'year' | 'lifetime';
   downloadLimit: number;
   description: string;
   active: boolean;

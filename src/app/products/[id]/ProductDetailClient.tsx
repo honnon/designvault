@@ -25,7 +25,6 @@ export default function ProductDetailClient({
   const [activeImage, setActiveImage] = useState(gallery[0] ?? '');
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const [imageFailed, setImageFailed] = useState(false);
-  const [currency, setCurrency] = useState<'vnd' | 'usd'>('vnd');
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewText, setReviewText] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
@@ -143,7 +142,7 @@ export default function ProductDetailClient({
 
   return (
     <main className="min-h-screen bg-[#08080A] text-[#FAFAFA]">
-      <Header currency={currency} onCurrencyToggle={() => setCurrency((value) => value === 'vnd' ? 'usd' : 'vnd')} onMenuOpen={() => undefined} />
+      <Header onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-7xl px-4 pb-24 pt-28 sm:px-6 sm:pt-32 md:px-10 lg:pt-36">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#858590]">
           <Link href="/explore" className="transition-colors hover:text-white">Khám phá</Link>
@@ -184,8 +183,7 @@ export default function ProductDetailClient({
                 <span>{new Intl.NumberFormat('vi-VN').format(product.downloads)} lượt tải</span>
               </div>
               <div className="mt-6 flex items-end justify-between gap-3 border-t border-white/[0.08] pt-5">
-                <div><p className="text-[10px] uppercase tracking-[0.16em] text-[#858590]">Giá tài nguyên</p><div className="mt-1 text-3xl font-semibold tracking-tight text-white">{currency === 'vnd' ? product.price.vnd : product.price.usd}</div></div>
-                <button type="button" onClick={() => setCurrency((value) => value === 'vnd' ? 'usd' : 'vnd')} className="mb-1 rounded-full border border-white/10 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#C4C4CC] transition-colors hover:border-white/25 hover:text-white lg:hidden" aria-label={`Đổi giá sang ${currency === 'vnd' ? 'USD' : 'VND'}`}>Đổi sang {currency === 'vnd' ? 'USD' : 'VND'}</button>
+                <div><p className="text-[10px] uppercase tracking-[0.16em] text-[#858590]">Giá tài nguyên</p><div className="mt-1 text-3xl font-semibold tracking-tight text-white">{product.price.vnd}</div></div>
               </div>
               <div className="mt-6 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
                 {product.isFree ? <button type="button" disabled={claimingFree} onClick={claimFreeProduct} className="min-h-12 rounded-full bg-white px-5 text-sm font-semibold text-[#08080A] transition-colors hover:bg-[#C7D2FE] disabled:opacity-50 sm:col-span-2">{claimingFree ? 'Đang nhận tài nguyên...' : 'Nhận tài nguyên miễn phí'}</button> : <><button type="button" onClick={() => addToCart(product)} className="min-h-12 rounded-full bg-white px-5 text-sm font-semibold text-[#08080A] transition-colors hover:bg-[#C7D2FE]">Thêm vào giỏ</button><button type="button" onClick={() => { addToCart(product); router.push('/checkout'); }} className="min-h-12 rounded-full border border-white/15 px-5 text-sm font-semibold text-white transition-colors hover:border-white/35 hover:bg-white/[0.06]">Tạo đơn</button></>}

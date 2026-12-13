@@ -42,6 +42,7 @@ html, body {
   overflow-x: hidden;
   margin: 0;
   padding: 0;
+  line-height: 1.5;
 }
 
 ::selection {
@@ -57,6 +58,13 @@ html, body {
     0 0 6px rgba(125, 211, 252, 0.66),
     0 0 16px rgba(56, 189, 248, 0.48),
     0 0 30px rgba(37, 99, 235, 0.28);
+}
+
+.featured-badge {
+  border-color: rgba(165, 180, 252, .65);
+  background: rgba(17, 17, 21, .9);
+  color: #ded9ff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
 }
 
 ::-webkit-scrollbar {

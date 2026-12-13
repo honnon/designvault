@@ -103,11 +103,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = async () => {
-    setUser(null);
     await Promise.all([
-      ...(useJsonServerAuth ? [jsonMockAuthAdapter.logout().catch(() => undefined)] : []),
-      ...(isDevelopmentMockAuthEnabled && !useSupabaseAuth ? [developmentMockAuthAdapter.logout().catch(() => undefined)] : []),
+      ...(useJsonServerAuth ? [jsonMockAuthAdapter.logout()] : []),
+      ...(isDevelopmentMockAuthEnabled && !useSupabaseAuth ? [developmentMockAuthAdapter.logout()] : []),
     ]);
+    setUser(null);
   };
 
   const updateUserQuota = (newQuota: number) => {

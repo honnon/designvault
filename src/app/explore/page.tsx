@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SiteLayout from '@/components/SiteLayout';
 import AssetCard from '@/components/AssetCard';
+import CatalogPagination from '@/components/CatalogPagination';
 import type { Category, Product } from '@/types';
 
 type SortOption = 'featured' | 'popular' | 'rating' | 'newest' | 'price-low' | 'price-high';
 type PriceModel = 'all' | 'free' | 'pro' | 'premium';
+const PAGE_SIZE = 12;
 
 export default function ExplorePage() {
   return <Suspense fallback={<main className="min-h-screen bg-[#08080A]" />}><ExploreRoute /></Suspense>;
@@ -47,6 +49,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
   const [softwareOptions, setSoftwareOptions] = useState<string[]>(['Tất cả']);
   const [retry, setRetry] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -85,6 +88,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
       await Promise.resolve();
       if (controller.signal.aborted) return;
       setLoading(true);
+      setCurrentPage(1);
       setError('');
       const params = new URLSearchParams();
       if (debouncedQuery.trim()) params.set('query', debouncedQuery.trim());
@@ -122,7 +126,15 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
     setSort('featured');
   }
 
+  function changePage(page: number) {
+    setCurrentPage(page);
+    document.getElementById('explore-results')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+
   const hasActiveFilters = Boolean(query.trim()) || category !== 'Tất cả' || Boolean(subcategory) || software !== 'Tất cả' || priceModel !== 'all' || sort !== 'featured';
+  const totalPages = Math.ceil(products.length / PAGE_SIZE);
+  const safePage = Math.min(currentPage, Math.max(1, totalPages));
+  const visibleProducts = products.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const selectedCategoryName = categoryRecords.find((item) => item.name === category || item.slug === category)?.name;
   const selectedSubcategoryLabel = products.find((item) => slugify(item.subcategory ?? item.categoryTag ?? '') === subcategory)?.subcategory
     ?? (subcategory ? subcategory.split('-').map((part) => part.charAt(0).toLocaleUpperCase('vi') + part.slice(1)).join(' ') : '');
@@ -212,7 +224,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
           </div>
         </div>
 
-        <div className="mb-5 flex items-center justify-between gap-3">
+        <div id="explore-results" className="mb-5 flex scroll-mt-32 items-center justify-between gap-3">
           <h2 className="text-sm font-medium text-[#C4C4CC]">{priceModel === 'free' ? 'Tài nguyên miễn phí' : selectedSubcategoryLabel || (category === 'Tất cả' ? 'Tất cả tài nguyên' : selectedCategoryName ?? category)}</h2>
           <span className="text-xs text-[#71717A]">Cập nhật theo bộ lọc</span>
         </div>
@@ -229,7 +241,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
           </div>
         ) : products.length > 0 ? (
           <div className="resource-grid">
-            {products.map((product: Product) => <AssetCard key={product.id} asset={product} gridSpan="normal" />)}
+            {visibleProducts.map((product: Product) => <AssetCard key={product.id} asset={product} gridSpan="normal" />)}
           </div>
         ) : (
           <div className="rounded-2xl border border-[#232328] bg-[#121215]/60 py-24 text-center">
@@ -239,6 +251,7 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
             {hasActiveFilters && <button type="button" onClick={clearFilters} className="mt-6 min-h-11 rounded-full border border-white/15 px-5 text-sm text-[#C7D2FE] transition-colors hover:bg-white/[0.06]">Xóa bộ lọc và xem toàn bộ</button>}
           </div>
         )}
+        {!loading && !error && <CatalogPagination page={safePage} totalPages={totalPages} onPageChange={changePage} />}
       </section>
     </SiteLayout>
   );

@@ -6,7 +6,6 @@ import Image from 'next/image';
 import type { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { useCurrency } from '@/context/CurrencyContext';
 
 interface AssetCardProps {
   asset: Product;
@@ -28,8 +27,7 @@ export default function AssetCard({
   const activeImage = imageCandidates[imageIndex];
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { currency: contextCurrency } = useCurrency();
-  const activeCurrency = currency ?? contextCurrency;
+  const activeCurrency = currency ?? 'vnd';
 
   const price = typeof asset.price === 'object' && asset.price !== null
     ? (activeCurrency === 'vnd' ? asset.price.vnd : asset.price.usd)
@@ -76,7 +74,7 @@ export default function AssetCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[#121215] via-transparent to-transparent opacity-80" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           {asset.isFree && <span className="rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur">Miễn phí</span>}
-          {asset.featured && <span className="rounded-full border border-[#818CF8]/35 bg-[#111115]/75 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#C7D2FE] backdrop-blur">Tuyển chọn</span>}
+          {asset.featured && <span className="featured-badge rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] backdrop-blur">Tuyển chọn</span>}
         </div>
       </Link>
 

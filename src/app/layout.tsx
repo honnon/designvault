@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./light-theme.css";
 import { ToastProvider } from "@/context/ToastContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
-import { CurrencyProvider } from "@/context/CurrencyContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 export const metadata: Metadata = {
   title: "DESIGNVAULT — Complete Digital Design Resource Marketplace",
@@ -24,24 +25,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className="dark scroll-smooth">
+    <html lang="vi" data-theme="dark" className="scroll-smooth" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('designvault-theme')==='light'?'light':'dark'}catch{}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet" />
       </head>
       <body className="bg-[#08080A] text-[#FAFAFA] font-sans antialiased overflow-x-hidden selection:bg-[#6366F1] selection:text-[#FAFAFA]">
-        <ToastProvider>
+        <ThemeProvider><ToastProvider>
           <AuthProvider>
             <CartProvider>
                 <WishlistProvider>
-                <CurrencyProvider>
                   {children}
-                </CurrencyProvider>
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>
-        </ToastProvider>
+        </ToastProvider></ThemeProvider>
       </body>
     </html>
   );

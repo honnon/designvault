@@ -64,10 +64,10 @@ function AccountContent() {
               {user?.role === 'seller' ? 'Seller' : user?.role === 'admin' ? 'Admin' : 'Thành viên'}
             </p>
             <p className="mt-2 max-w-xl text-sm text-[#8E8E93]">
-              {user?.role === 'seller' ? 'Bạn vừa có thể mua tài nguyên, vừa có thể quản lý sản phẩm của mình trong Seller Studio.' : 'Bạn đang dùng tài khoản thành viên. Gửi yêu cầu seller nếu muốn đăng và quản lý tài nguyên trên DesignVault.'}
+              {user?.role === 'seller' ? 'Bạn vừa có thể mua tài nguyên, vừa có thể quản lý sản phẩm của mình trong Seller Studio.' : user?.role === 'admin' ? 'Bạn có thể quản lý nội dung và tài khoản trong trang quản trị.' : 'Bạn đang dùng tài khoản thành viên. Gửi yêu cầu seller nếu muốn đăng và quản lý tài nguyên trên DesignVault.'}
             </p>
           </div>
-          {user?.role === 'seller' ? <Link href="/seller" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-black">Mở Seller Studio</Link> : user?.role !== 'admin' ? <Link href="/seller/apply" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-semibold hover:border-white/50">Đăng ký / xem trạng thái</Link> : null}
+          {user?.role === 'seller' ? <Link href="/seller" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-black">Mở Seller Studio</Link> : user?.role === 'admin' ? <Link href="/admin" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-black">Mở trang quản trị</Link> : <Link href="/seller/apply" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-semibold hover:border-white/50">Đăng ký / xem trạng thái</Link>}
         </section>
         <form onSubmit={saveProfile} className="mt-6 max-w-xl rounded-2xl border border-[#232328] bg-[#121215] p-5">
           <label htmlFor="account-display-name" className="block text-sm text-[#D4D4D8]">Tên hiển thị</label>
@@ -97,7 +97,7 @@ function AccountContent() {
           ].map(([href, label]) => <Link key={href} href={href} className="rounded-2xl border border-[#232328] bg-[#121215] p-6 text-lg hover:border-[#6366F1]">{label} →</Link>)}
         </div>
         {logoutError && <p role="alert" className="mt-6 text-sm text-rose-300">{logoutError}</p>}
-        <button onClick={() => void handleLogout()} className="mt-10 min-h-11 text-sm text-[#8E8E93] underline hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6366F1]">Đăng xuất</button>
+        <button type="button" onClick={() => void handleLogout()} className="mt-10 inline-flex min-h-11 items-center rounded-full border border-rose-300/30 px-5 text-sm font-semibold text-rose-200 transition-colors hover:border-rose-300/60 hover:bg-rose-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6366F1]">Đăng xuất khỏi tài khoản</button>
       </section>
     </main>
   );

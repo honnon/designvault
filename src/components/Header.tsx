@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { useCurrency } from '@/context/CurrencyContext';
+import ThemeToggle from '@/components/ThemeToggle';
+import CommandSearchButton from '@/components/CommandSearchButton';
 import type { CatalogNavigationCategory, CatalogNavigationResponse } from '@/types/catalog-navigation';
 import styles from './Header.module.css';
 
@@ -39,25 +40,30 @@ function HeaderFallback({ variant }: { variant: 'default' | 'auth' }) {
   );
 }
 
-function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currencyOverride, onCurrencyToggle, showCurrencyToggle = true }: HeaderProps) {
+function InteractiveHeader({ onMenuOpen, variant = 'default' }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { itemCount } = useCart();
-  const { user } = useAuth();
-  const { currency: contextCurrency, toggleCurrency: toggleContextCurrency } = useCurrency();
-  const currency = currencyOverride ?? contextCurrency;
+  const { user, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [searchDraft, setSearchDraft] = useState({ query: '', value: '' });
   const [categories, setCategories] = useState<CatalogNavigationCategory[]>([]);
   const [freeProductCount, setFreeProductCount] = useState(0);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
+  const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
   const menuRootRef = useRef<HTMLElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const isAuthHeader = variant === 'auth';
 
   const query = searchParams.get('q') ?? searchParams.get('query') ?? '';
@@ -78,6 +84,16 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
     setMobileMenuOpen(false);
     setMobileAccordion(null);
   }, []);
+  const openSearch = useCallback(() => {
+    closeMobileMenu();
+    setOpenMenu(null);
+    setSearchOpen(true);
+  }, [closeMobileMenu]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchInputRef.current?.focus();
+  }, [searchOpen]);
 
   useEffect(() => {
     if (isAuthHeader) return;
@@ -101,23 +117,40 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
     return () => controller.abort();
   }, [isAuthHeader]);
 
+  // Lucian UX/UI Prompt #212 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#212
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 80);
+    if (isAuthHeader) return;
+    let last = window.scrollY;
+    let accumulated = 0;
+    const handleScroll = () => {
+      const position = window.scrollY;
+      const delta = position - last;
+      last = position;
+      accumulated = (delta > 0) === (accumulated > 0) ? accumulated + delta : delta;
+      setScrolled(position > 20);
+      if (position < 60 || mobileMenuOpen || openMenu || searchOpen) setHeaderHidden(false);
+      else if (accumulated > 8) setHeaderHidden(true);
+      else if (accumulated < -6) setHeaderHidden(false);
+      const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      progressRef.current?.style.setProperty('--read-progress', String(Math.min(1, Math.max(0, position / scrollable))));
+    };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isAuthHeader, mobileMenuOpen, openMenu, searchOpen]);
 
   useEffect(() => {
-    if (!openMenu && !mobileMenuOpen) return;
+    if (!openMenu && !mobileMenuOpen && !searchOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
       if (!(event.target instanceof Node)) return;
-      if (openMenu && !menuRootRef.current?.contains(event.target)) setOpenMenu(null);
+      if (openMenu && openMenu !== 'account' && !menuRootRef.current?.contains(event.target)) setOpenMenu(null);
+      if (openMenu === 'account' && !accountMenuRef.current?.contains(event.target)) setOpenMenu(null);
       if (mobileMenuOpen && !drawerRef.current?.contains(event.target) && !mobileTriggerRef.current?.contains(event.target)) closeMobileMenu();
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setOpenMenu(null);
+      setSearchOpen(false);
       if (mobileMenuOpen) {
         closeMobileMenu();
         mobileTriggerRef.current?.focus();
@@ -129,19 +162,20 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [closeMobileMenu, mobileMenuOpen, openMenu]);
+  }, [closeMobileMenu, mobileMenuOpen, openMenu, searchOpen]);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !searchOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previousOverflow; };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, searchOpen]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = search.trim();
     closeMobileMenu();
+    setSearchOpen(false);
     router.push(term ? `/explore?q=${encodeURIComponent(term)}` : '/explore');
   }
 
@@ -150,8 +184,21 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
     onMenuOpen?.();
   }
 
-  function toggleCurrency() {
-    (onCurrencyToggle ?? toggleContextCurrency)();
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError('');
+    try {
+      await logout();
+      setOpenMenu(null);
+      closeMobileMenu();
+      router.replace('/login');
+      router.refresh();
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.');
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   if (isAuthHeader) {
@@ -165,7 +212,7 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
   }
 
   return (
-    <header className={`${styles.header} ${scrolled ? styles.scrolled : ''} ${mobileMenuOpen ? styles.menuOpen : ''}`}>
+    <header className={`${styles.header} ${scrolled ? styles.scrolled : ''} ${headerHidden && !mobileMenuOpen && !openMenu && !searchOpen ? styles.headerHidden : ''} ${mobileMenuOpen || searchOpen ? styles.menuOpen : ''}`}>
       <div className={styles.brandRow}>
         <button
           ref={mobileTriggerRef}
@@ -181,18 +228,25 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
 
         <Link href="/" aria-label="DESIGNVAULT — Trang chủ" className={styles.logo}>DESIGNVAULT</Link>
 
-        <form className={styles.desktopSearch} role="search" onSubmit={submitSearch}>
-          <SearchIcon />
-          <input aria-label="Tìm kiếm tài nguyên" value={search} onChange={(event) => setSearchDraft({ query, value: event.target.value })} placeholder="Tìm kiếm icon, vector, font, mockup..." />
-        </form>
+        <CommandSearchButton className={styles.desktopSearch} onActivate={openSearch} />
 
         <div className={styles.utilities}>
-          {showCurrencyToggle && <button type="button" onClick={toggleCurrency} aria-label={`Đổi đơn vị tiền tệ, hiện tại ${currency.toUpperCase()}`} className={styles.currencyButton}>{currency.toUpperCase()}<span aria-hidden="true">⌄</span></button>}
+          <ThemeToggle className={styles.themeDesktop} />
           <Link href={user ? '/account/wishlist' : '/login?returnTo=%2Faccount%2Fwishlist'} aria-label="Yêu thích" title="Yêu thích" className={styles.iconButton}><HeartIcon /></Link>
           <Link href="/cart" aria-label={`Giỏ hàng${itemCount > 0 ? `, ${itemCount} sản phẩm` : ''}`} title="Giỏ hàng" className={`${styles.iconButton} ${styles.cartButton}`}><CartIcon />{itemCount > 0 && <span className={styles.cartBadge}>{itemCount}</span>}</Link>
-          <Link href={user ? '/account' : '/login'} aria-label={user ? 'Tài khoản' : 'Đăng nhập'} title={user ? 'Tài khoản' : 'Đăng nhập'} className={`${styles.iconButton} ${styles.accountButton}`}>
-            {user?.avatar && failedAvatarUrl !== user.avatar ? <Image src={user.avatar} alt="" width={28} height={28} onError={() => setFailedAvatarUrl(user.avatar ?? '')} className={styles.avatar} /> : <UserIcon />}
-          </Link>
+          {user ? <div ref={accountMenuRef} className={styles.accountMenuRoot}>
+            <button type="button" aria-label="Mở menu tài khoản" title="Tài khoản" aria-expanded={openMenu === 'account'} aria-controls="site-account-menu" onClick={() => setOpenMenu((current) => current === 'account' ? null : 'account')} className={`${styles.iconButton} ${styles.accountButton}`}>
+              {user.avatar && failedAvatarUrl !== user.avatar ? <Image src={user.avatar} alt="" width={28} height={28} onError={() => setFailedAvatarUrl(user.avatar ?? '')} className={styles.avatar} /> : <UserIcon />}
+            </button>
+            {openMenu === 'account' && <div id="site-account-menu" className={styles.accountDropdown}>
+              <p className={styles.accountIdentity}>{user.email}</p>
+              {user.role !== 'admin' && <Link href="/account" onClick={() => setOpenMenu(null)} className={styles.accountMenuItem}>Tài khoản của tôi <span aria-hidden="true">↗</span></Link>}
+              {user.role === 'admin' && <Link href="/admin" onClick={() => setOpenMenu(null)} className={styles.accountMenuItem}>Trang quản trị <span aria-hidden="true">↗</span></Link>}
+              {user.role === 'seller' && <Link href="/seller" onClick={() => setOpenMenu(null)} className={styles.accountMenuItem}>Seller Studio <span aria-hidden="true">↗</span></Link>}
+              <button type="button" onClick={() => void handleLogout()} disabled={loggingOut} className={`${styles.accountMenuItem} ${styles.logoutItem}`}>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'} <span aria-hidden="true">→</span></button>
+              {logoutError && <p role="alert" className={styles.accountError}>{logoutError}</p>}
+            </div>}
+          </div> : <Link href="/login" aria-label="Đăng nhập" title="Đăng nhập" className={`${styles.iconButton} ${styles.accountButton}`}><UserIcon /></Link>}
           <Link href="/pricing" className={styles.proButton}>NÂNG CẤP PRO <span aria-hidden="true">↗</span></Link>
         </div>
       </div>
@@ -244,6 +298,24 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
           </div>
         </div>
       </nav>
+      <span ref={progressRef} className={styles.readProgress} aria-hidden="true" />
+
+      {searchOpen && <div className={styles.searchOverlay}>
+        <button type="button" className={styles.searchBackdrop} aria-label="Đóng tìm kiếm" onClick={() => setSearchOpen(false)} />
+        <section role="dialog" aria-modal="true" aria-label="Tìm kiếm tài nguyên" className={styles.searchPanel}>
+          <form role="search" onSubmit={submitSearch} className={styles.searchPanelForm}>
+            <SearchIcon />
+            <input ref={searchInputRef} aria-label="Từ khóa tìm kiếm" value={search} onChange={(event) => setSearchDraft({ query, value: event.target.value })} placeholder="Tìm icon, vector, font, mockup..." />
+            <button type="submit">Tìm kiếm <span aria-hidden="true">↗</span></button>
+          </form>
+          <p className={styles.searchHint}>Nhấn Enter để tìm trong kho tài nguyên · Esc để đóng</p>
+          <div className={styles.searchSuggestions}>
+            <p>KHÁM PHÁ NHANH</p>
+            {(categories.length ? categories.slice(0, 5).map((category) => ({ label: category.label, href: category.href })) : [{ label: 'Tất cả tài nguyên', href: '/explore' }, { label: 'Bài viết & Hướng dẫn', href: '/articles' }]).map((item) => <Link key={item.href} href={item.href} onClick={() => setSearchOpen(false)}>{item.label}<span aria-hidden="true">↗</span></Link>)}
+          </div>
+          <button type="button" className={styles.searchClose} onClick={() => setSearchOpen(false)}>Đóng</button>
+        </section>
+      </div>}
 
       {mobileMenuOpen && <button type="button" className={styles.drawerBackdrop} aria-label="Đóng menu danh mục" onClick={closeMobileMenu} />}
       <aside ref={drawerRef} id="site-navigation-menu" className={`${styles.mobileDrawer} ${mobileMenuOpen ? styles.mobileDrawerOpen : ''}`} aria-hidden={!mobileMenuOpen}>
@@ -275,8 +347,14 @@ function InteractiveHeader({ onMenuOpen, variant = 'default', currency: currency
           {user && user.role !== 'admin' && <Link href={user.role === 'seller' ? '/seller' : '/seller/apply'} onClick={closeMobileMenu} className={styles.mobileSellerLink}>{user.role === 'seller' ? 'Mở Seller Studio' : 'Đăng ký bán tài nguyên'}<span aria-hidden="true">↗</span></Link>}
         </div>
         <div className={styles.drawerFooter}>
+          {user && <div className={styles.drawerAccount}>
+            <p className={styles.accountIdentity}>{user.email}</p>
+            <Link href={user.role === 'admin' ? '/admin' : '/account'} onClick={closeMobileMenu}>{user.role === 'admin' ? 'Trang quản trị' : 'Tài khoản của tôi'}<span aria-hidden="true">↗</span></Link>
+            <button type="button" onClick={() => void handleLogout()} disabled={loggingOut} className={styles.drawerLogout}>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'} <span aria-hidden="true">→</span></button>
+            {logoutError && <p role="alert" className={styles.accountError}>{logoutError}</p>}
+          </div>}
           <div className={styles.drawerUtilities}>
-            {showCurrencyToggle && <button type="button" onClick={toggleCurrency} className={styles.drawerCurrency}>{currency.toUpperCase()}<span aria-hidden="true">⌄</span></button>}
+            <div className={styles.drawerTheme}><span>Giao diện sáng / tối</span><ThemeToggle /></div>
             <Link href="/pricing" onClick={closeMobileMenu} className={styles.drawerPro}>NÂNG CẤP PRO <span aria-hidden="true">↗</span></Link>
           </div>
           {MORE_LINKS.map((item) => <Link key={item.href} href={item.href} onClick={closeMobileMenu}>{item.label}<span aria-hidden="true">↗</span></Link>)}

@@ -57,6 +57,7 @@ export default function HeroSlider() {
 
   useEffect(() => {
     if (featuredItems.length < 2) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         setActiveIndex((current) => (current + 1) % featuredItems.length);
@@ -64,10 +65,6 @@ export default function HeroSlider() {
     }, SLIDE_INTERVAL_MS);
     return () => window.clearInterval(interval);
   }, [featuredItems.length]);
-
-  function goToSlide(index: number) {
-    setActiveIndex((index + featuredItems.length) % featuredItems.length);
-  }
 
   return (
     <section className="relative overflow-hidden border-b border-white/5 bg-[#0D0D10] pt-[104px] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pt-[148px] md:pb-16">
@@ -140,13 +137,13 @@ export default function HeroSlider() {
                       tabIndex={index === activeIndex ? 0 : -1}
                     >
                       {failedImageIds.includes(product.id) || !product.thumbnail ? (
-                        <div role="img" aria-label={`Ảnh xem trước ${product.title} không khả dụng`} className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
+                        <div role="img" aria-label={`Ảnh xem trước ${product.title} không khả dụng`} className="hero-slide-placeholder absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
                           <span className="font-display text-4xl font-semibold text-white/80">DV</span>
                           <span className="text-[10px] uppercase tracking-[0.2em] text-white/45">{product.category}</span>
                         </div>
                       ) : (
                         <>
-                          <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
+                          <div aria-hidden="true" className="hero-slide-placeholder absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#26264a] via-[#15151f] to-[#09090c] text-center">
                             <span className="font-display text-4xl font-semibold text-white/80">DV</span>
                             <span className="text-[10px] uppercase tracking-[0.2em] text-white/45">{product.category}</span>
                           </div>
@@ -166,10 +163,6 @@ export default function HeroSlider() {
                     </Link>
                   ))}
                 </div>
-                {featuredItems.length > 1 && <>
-                  <button type="button" onClick={() => goToSlide(activeIndex - 1)} aria-label="Tài nguyên trước" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/55 text-white shadow-lg backdrop-blur transition hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">‹</button>
-                  <button type="button" onClick={() => goToSlide(activeIndex + 1)} aria-label="Tài nguyên tiếp theo" className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/55 text-white shadow-lg backdrop-blur transition hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">›</button>
-                </>}
               </div>
               <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
                 <Link href={`/products/${featured.id}`} className="min-w-0 flex-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#818CF8]">
@@ -177,10 +170,7 @@ export default function HeroSlider() {
                   <p className="mt-1 truncate text-base font-semibold text-white sm:text-lg">{featured.title}</p>
                   <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#A1A1AA] sm:text-sm">{featured.tagline}</p>
                 </Link>
-                {featuredItems.length > 1 && <div className="flex shrink-0 items-center gap-2" aria-label="Chọn ảnh nổi bật">
-                  {featuredItems.map((product, index) => <button key={product.id} type="button" onClick={() => goToSlide(index)} aria-label={`Xem ảnh ${index + 1}: ${product.title}`} aria-current={index === activeIndex ? 'true' : undefined} className={`h-2.5 rounded-full transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${index === activeIndex ? 'w-7 bg-[#D4A373]' : 'w-2.5 bg-white/30 hover:bg-white/60'}`} />)}
-                  <span className="sr-only">Ảnh {activeIndex + 1} trên {featuredItems.length}</span>
-                </div>}
+                {featuredItems.length > 1 && <span className="sr-only" aria-live="polite">Ảnh {activeIndex + 1} trên {featuredItems.length}</span>}
               </div>
             </>
           ) : (

@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import { isDevelopmentMockUser } from '@/services/developmentMockAuthAdapter';
 import type { MembershipPlan } from '@/types';
+import { PricingCycleToggle, RollingPrice, pricingMotionStyles as motionStyles, type PricingCycle } from '@/components/PricingMotion';
 
 export default function PricingPage() {
   const { user } = useAuth();
@@ -14,6 +15,9 @@ export default function PricingPage() {
   const [membershipStatus, setMembershipStatus] = useState('free');
   const [quota, setQuota] = useState<{ downloadLimit: number; downloadsUsed: number; resetAt: string } | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [cycle, setCycle] = useState<PricingCycle>('month');
+  const planGridRef = useRef<HTMLFieldSetElement>(null);
+  const [planFrame, setPlanFrame] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const comparisonRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,12 +38,28 @@ export default function PricingPage() {
       .then(([planData, membershipData]) => {
         setPlans(Array.isArray(planData.plans) ? planData.plans : []);
         setCurrentPlan(membershipData?.currentPlan ?? 'free');
+        setSelectedPlanId((selected) => selected || membershipData?.currentPlan || (planData.plans ?? []).find((plan: MembershipPlan) => plan.id === 'pro')?.id || (planData.plans ?? [])[0]?.id || '');
         setMembershipStatus(membershipData?.membershipStatus ?? 'free');
         setQuota(membershipData?.quota ?? null);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Không thể tải thông tin gói thành viên.'))
       .finally(() => setLoading(false));
   }, [user]);
+
+  useEffect(() => {
+    const grid = planGridRef.current;
+    if (!grid || !selectedPlanId) return;
+    const target = Array.from(grid.querySelectorAll<HTMLElement>('[data-plan-id]')).find((item) => item.dataset.planId === selectedPlanId);
+    if (!target) return;
+    const measure = () => setPlanFrame({ x: target.offsetLeft, y: target.offsetTop, width: target.offsetWidth, height: target.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [plans, selectedPlanId]);
+
+  const canEstimateYear = plans.length > 0 && plans.every((plan) => plan.id === 'free' || plan.billingInterval === 'month');
 
   return (
     <main className="min-h-screen bg-[#08080A] text-white">
@@ -60,6 +80,11 @@ export default function PricingPage() {
         {user && membershipStatus === 'expired' && <p className="mt-5 text-sm text-[#C4B5FD]">Gói trước đây đã hết hạn; tài khoản đang dùng gói Free.</p>}
         {user && quota && <p className="mt-3 text-sm text-[#8E8E93]">Đã dùng {quota.downloadsUsed}/{quota.downloadLimit} lượt · làm mới {new Date(quota.resetAt).toLocaleDateString('vi-VN')}</p>}
 
+        {canEstimateYear && <div className="mt-9 flex flex-col items-center gap-3">
+          <PricingCycleToggle cycle={cycle} onChange={setCycle} />
+          <p className="max-w-lg text-center text-xs leading-5 text-[#8E8E93]">{cycle === 'year' ? 'Ước tính 12 tháng = giá tháng × 12. DesignVault chưa mở gói năm hoặc ưu đãi thanh toán.' : 'Giá hiển thị theo tháng. Gói Pro và Studio hiện chưa mở đăng ký trực tuyến.'}</p>
+        </div>}
+
         {loading ? (
           <p className="mt-12 text-[#8E8E93]">Đang tải các gói...</p>
         ) : error ? (
@@ -67,12 +92,14 @@ export default function PricingPage() {
         ) : plans.length === 0 ? (
           <p className="mt-12 text-[#8E8E93]">Hiện chưa có gói thành viên khả dụng.</p>
         ) : (
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <fieldset ref={planGridRef} className={`${motionStyles.planGrid} mt-12 grid min-w-0 gap-6 border-0 p-0 md:grid-cols-3`}>
+            <legend className="sr-only">Chọn gói để so sánh</legend>
+            {planFrame && <span className={motionStyles.planFrame} aria-hidden="true" style={{ width: planFrame.width, height: planFrame.height, transform: `translate(${planFrame.x}px, ${planFrame.y}px)` }} />}
             {plans.map((plan) => {
               const isCurrent = Boolean(user && currentPlan === plan.id);
               const isFree = plan.id === 'free';
               const selected = selectedPlanId === plan.id;
-              const formattedPrice = plan.priceVnd === 0 ? '0₫' : `${plan.priceVnd.toLocaleString('vi-VN')}₫`;
+              const displayedPrice = canEstimateYear && cycle === 'year' ? plan.priceVnd * 12 : plan.priceVnd;
               const benefits = [
                 `${plan.downloadLimit} lượt tải mỗi tháng`,
                 'Duyệt toàn bộ danh mục tài nguyên',
@@ -81,19 +108,26 @@ export default function PricingPage() {
               ];
 
               return (
-                <article key={plan.id} className={`flex min-h-[440px] flex-col rounded-3xl border bg-[#121215] p-7 transition ${isCurrent || selected ? 'border-[#6366F1] shadow-[0_0_25px_rgba(99,102,241,0.16)]' : 'border-[#232328]'}`}>
+                <article key={plan.id} data-plan-id={plan.id} className={`relative flex min-h-[440px] min-w-0 flex-col rounded-3xl border bg-[#121215] p-7 transition ${isCurrent ? 'border-[#6366F1]/50' : 'border-[#232328]'}`}>
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-semibold">{plan.name}</h2>
                         <p className="mt-2 text-sm text-[#8E8E93]">{isFree ? 'Bắt đầu khám phá DesignVault' : plan.id === 'pro' ? 'Dành cho nhu cầu tải thường xuyên' : 'Dành cho nhóm có nhu cầu tải cao'}</p>
                       </div>
-                      {isCurrent && <span className="shrink-0 rounded-full bg-[#6366F1]/20 px-3 py-1 text-xs font-semibold text-[#C7D2FE]">Gói hiện tại</span>}
+                      <div className="flex shrink-0 items-center gap-2">
+                        {isCurrent && <span className="rounded-full bg-[#6366F1]/20 px-3 py-1 text-xs font-semibold text-[#C7D2FE]">Gói hiện tại</span>}
+                        <label className={motionStyles.planSelect}>
+                          <input type="radio" name="pricing-plan" aria-label={`Chọn gói ${plan.name} để so sánh`} value={plan.id} checked={selected} onChange={() => setSelectedPlanId(plan.id)} />
+                          <span className={motionStyles.planDot} aria-hidden="true" />
+                        </label>
+                      </div>
                     </div>
-                    <p className="mt-7 text-4xl font-bold text-[#C7D2FE]">{formattedPrice}</p>
+                    <p className="mt-7"><RollingPrice value={displayedPrice} /></p>
+                    <p className="mt-1 text-xs text-[#A1A1AA]">{canEstimateYear && cycle === 'year' ? 'ước tính cho 12 tháng' : plan.billingInterval === 'year' ? 'mỗi năm' : plan.billingInterval === 'lifetime' ? 'một lần' : 'mỗi tháng'}</p>
                     <p className="mt-2 text-sm text-[#8E8E93]">{plan.downloadLimit} lượt tải / tháng</p>
-                    <ul className="mt-7 space-y-3 border-t border-[#232328] pt-6">
-                      {benefits.map((benefit) => <li key={benefit} className="flex gap-3 text-sm text-[#D4D4D8]"><span aria-hidden="true" className="text-[#818CF8]">✓</span><span>{benefit}</span></li>)}
+                    <ul key={`${plan.id}-${selected}`} className={`${motionStyles.featureList} mt-7 space-y-3 border-t border-[#232328] pt-6`}>
+                      {benefits.map((benefit, index) => <li key={benefit} style={{ '--feature-order': index } as React.CSSProperties} className="flex gap-3 text-sm text-[#D4D4D8]"><span aria-hidden="true" className="text-[#818CF8]">✓</span><span>{benefit}</span></li>)}
                     </ul>
                   </div>
 
@@ -112,18 +146,18 @@ export default function PricingPage() {
                         onClick={() => {
                           setSelectedPlanId(plan.id);
                           setComparisonOpen(true);
-                          requestAnimationFrame(() => comparisonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                          requestAnimationFrame(() => comparisonRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }));
                         }}
                         className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#6366F1]/70 text-sm font-semibold text-[#C7D2FE] transition hover:bg-[#6366F1]/15"
                       >
-                        Xem quyền lợi
+                        Xem quyền lợi {plan.name}
                       </button>
                     )}
                   </div>
                 </article>
               );
             })}
-          </div>
+          </fieldset>
         )}
 
         {plans.length > 0 && (
@@ -142,7 +176,7 @@ export default function PricingPage() {
                 <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                   <thead><tr className="border-b border-[#393940] text-[#A1A1AA]"><th scope="col" className="py-3 pr-4 font-medium">Thông tin</th>{plans.map((plan) => <th scope="col" key={plan.id} className={`px-4 py-3 font-semibold ${selectedPlanId === plan.id ? 'text-[#C7D2FE]' : 'text-white'}`}>{plan.name}</th>)}</tr></thead>
                   <tbody>
-                    <tr className="border-b border-[#232328]"><th scope="row" className="py-4 pr-4 font-medium text-[#D4D4D8]">Giá hiển thị</th>{plans.map((plan) => <td key={plan.id} className="px-4 py-4">{plan.priceVnd === 0 ? '0₫' : `${plan.priceVnd.toLocaleString('vi-VN')}₫`}</td>)}</tr>
+                    <tr className="border-b border-[#232328]"><th scope="row" className="py-4 pr-4 font-medium text-[#D4D4D8]">{canEstimateYear && cycle === 'year' ? 'Ước tính 12 tháng' : 'Giá hiển thị'}</th>{plans.map((plan) => <td key={plan.id} className="px-4 py-4">{(canEstimateYear && cycle === 'year' ? plan.priceVnd * 12 : plan.priceVnd).toLocaleString('vi-VN')}₫</td>)}</tr>
                     <tr className="border-b border-[#232328]"><th scope="row" className="py-4 pr-4 font-medium text-[#D4D4D8]">Hạn mức tải</th>{plans.map((plan) => <td key={plan.id} className="px-4 py-4">{plan.downloadLimit} lượt / tháng</td>)}</tr>
                     <tr><th scope="row" className="py-4 pr-4 font-medium text-[#D4D4D8]">Đăng ký trực tuyến</th>{plans.map((plan) => <td key={plan.id} className="px-4 py-4">{plan.id === 'free' ? 'Có thể bắt đầu miễn phí' : 'Chưa mở'}</td>)}</tr>
                   </tbody>

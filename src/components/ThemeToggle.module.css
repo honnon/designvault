@@ -1,0 +1,22 @@
+.toggle { position: relative; width: 64px; height: 34px; flex: 0 0 auto; overflow: hidden; isolation: isolate; padding: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: #4fa8f7; box-shadow: inset 0 2px 4px rgba(0,0,0,.25), 0 0 18px rgba(95,150,255,.15); cursor: pointer; transition: transform .45s cubic-bezier(.34,1.45,.64,1); }
+.toggle:active { transform: scale(.96); }
+.toggle:focus-visible { outline: 2px solid #818cf8; outline-offset: 3px; }
+.toggle > * { position: absolute; pointer-events: none; }
+.sky, .night { inset: 0; }
+.sky { background: linear-gradient(180deg,#3e97ec,#86c8ff); }
+.night { opacity: 0; background: linear-gradient(180deg,#151840,#2c3170); transition: opacity .6s; }
+.halo { left: 4px; top: 4px; width: 24px; height: 24px; transition: transform .75s cubic-bezier(.34,1.45,.64,1); }
+.halo i { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: rgba(255,255,255,.13); transform: translate(-50%,-50%); }
+.halo i:nth-child(1) { width: 37px; height: 37px; }.halo i:nth-child(2) { width: 51px; height: 51px; opacity: .7; }.halo i:nth-child(3) { width: 66px; height: 66px; opacity: .5; }
+.clouds { right: -13px; bottom: -18px; width: 60px; height: 32px; transition: transform .6s cubic-bezier(.2,.8,.2,1) .05s; }
+.clouds g { animation: drift 7s ease-in-out infinite alternate; }.clouds g + g { animation-duration: 5.5s; }
+@keyframes drift { to { transform: translateX(-5px); } }
+.stars { left: 9px; top: 1px; width: 38px; height: 27px; opacity: 0; transform: translateY(-18px); transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s; }
+.stars path, .stars circle { fill: #fff; transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+.stars :nth-child(2n) { animation-delay: -.8s; }.stars :nth-child(3n) { animation-delay: -1.6s; }
+@keyframes twinkle { 50% { opacity: .45; transform: scale(.7); } }
+.orb { left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#ffe27a,#ffc21f 60%,#f2a900); box-shadow: 0 2px 4px rgba(0,0,0,.28), inset -1px -2px 3px rgba(190,110,0,.35); transition: transform .75s cubic-bezier(.34,1.45,.64,1); }
+.orb::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#f4f3fa,#d6d3e6 65%,#b9b5cf); opacity: 0; transition: opacity .45s .1s; }
+.orb svg { position: absolute; inset: 0; width: 24px; height: 24px; }.orb circle { fill: #a9a4c4; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: opacity .3s, transform .5s cubic-bezier(.34,1.45,.64,1); }
+.toggle[aria-checked='true'] .night { opacity: 1; }.toggle[aria-checked='true'] .halo { transform: translateX(30px); }.toggle[aria-checked='true'] .orb { transform: translateX(30px) rotate(200deg); }.toggle[aria-checked='true'] .orb::before { opacity: 1; }.toggle[aria-checked='true'] .orb circle { opacity: 1; transform: none; }.toggle[aria-checked='true'] .clouds { transform: translateY(30px); }.toggle[aria-checked='true'] .stars { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .toggle, .toggle *, .toggle *::before { animation: none !important; transition: none !important; } }

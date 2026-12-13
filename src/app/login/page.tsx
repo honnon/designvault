@@ -4,6 +4,8 @@ import { FormEvent, Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AuthPageShell from '@/components/AuthPageShell';
+import AuthEyeIcon from '@/components/AuthEyeIcon';
+import motion from '@/components/AuthFormMotion.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, isLocalJsonAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
 import { clearAuthBrowserState, clearPendingConfirmation, getPendingConfirmation, getPersistedAuthCooldownSeconds, persistAuthCooldownSeconds, savePendingConfirmation } from '@/services/auth-browser-state';
@@ -28,6 +30,15 @@ function UnifiedLoginPage() {
   const confirmed = params.get('confirmed') === '1';
   const registerHref = requestedReturnTo ? `/register?returnTo=${encodeURIComponent(destination)}` : '/register';
   const authUnavailable = !hasSupabaseAuthConfig && !isDevelopmentMockAuthEnabled && !isLocalJsonAuthEnabled;
+  const googleAuthErrors: Record<string, string> = {
+    google_supabase_not_configured: 'Đăng nhập Google chưa được cấu hình với Supabase.',
+    google_provider_not_configured: 'Google chưa được bật trong Supabase Auth.',
+    google_email_unverified: 'Không xác minh được email Google. Hãy thử tài khoản khác.',
+    google_profile_missing: 'Tài khoản Google chưa có hồ sơ trong hệ thống. Hãy liên hệ quản trị viên.',
+    google_account_locked: 'Tài khoản đã bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+    google_admin_not_allowed: 'Tài khoản quản trị viên cần đăng nhập bằng email và mật khẩu.',
+    google_login_failed: 'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
+  };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -40,6 +51,7 @@ function UnifiedLoginPage() {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [authStateRestored, setAuthStateRestored] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loginSuccess, setLoginSuccess] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -94,6 +106,10 @@ function UnifiedLoginPage() {
       }
 
       clearAuthBrowserState();
+      setLoginSuccess(true);
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await new Promise((resolve) => window.setTimeout(resolve, 480));
+      }
 
       const isAdmin = result.user.role === 'admin';
       const requestedAdminArea = destination === '/admin' || destination.startsWith('/admin/');
@@ -144,10 +160,16 @@ function UnifiedLoginPage() {
 
   return (
     <AuthPageShell title="Đăng nhập">
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className={motion.form}>
+        {googleAuthErrors[authError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleAuthErrors[authError ?? '']}</p>}
+        {hasSupabaseAuthConfig && <>
+          <a href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/20 px-4 text-sm font-semibold text-white transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">
+            <span aria-hidden="true" className="font-bold">G</span>Đăng nhập bằng Google
+          </a>
+          <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc tiếp tục bằng email<span className="h-px flex-1 bg-white/10" /></div>
+        </>}
         <div>
-          <label htmlFor="login-email" className="mb-2 block text-sm font-medium">Email</label>
-          <input
+          <div className={`${motion.field} ${emailError ? motion.invalid : ''}`}><input
             id="login-email"
             name="email"
             type="email"
@@ -156,18 +178,17 @@ function UnifiedLoginPage() {
             value={email}
             onChange={(event) => { setEmail(event.target.value); setError(''); setNotice(''); setCanResendConfirmation(Boolean(authError)); clearPendingConfirmation(); }}
             onBlur={() => setEmailTouched(true)}
-            placeholder="Ví dụ: nguyenvana@gmail.com"
+            placeholder=" "
             aria-invalid={Boolean(emailError)}
             aria-describedby={`login-email-help${emailError ? ' login-email-error' : ''}`}
-            className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${emailError ? 'border-rose-500' : ''}`}
-          />
+            className="field"
+          /><label htmlFor="login-email" className={motion.floatingLabel}>Email</label></div>
           <p id="login-email-help" className="mt-1.5 text-xs text-[#8E8E93]">Dùng email gắn với tài khoản của bạn.</p>
           {emailError && <p id="login-email-error" className="mt-1 text-sm text-rose-300">{emailError}</p>}
         </div>
 
         <div>
-          <label htmlFor="login-password" className="mb-2 block text-sm font-medium">Mật khẩu</label>
-          <div className="flex gap-2">
+          <div className={`${motion.field} ${passwordError || (error && !canResendConfirmation) ? motion.invalid : ''}`}>
             <input
               id="login-password"
               name="password"
@@ -177,18 +198,20 @@ function UnifiedLoginPage() {
               value={password}
               onChange={(event) => { setPassword(event.target.value); setError(''); setNotice(''); }}
               onBlur={() => setPasswordTouched(true)}
-              placeholder="Nhập mật khẩu"
+              placeholder=" "
               aria-invalid={Boolean(passwordError)}
               aria-describedby={passwordError ? 'login-password-error' : undefined}
-              className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${passwordError ? 'border-rose-500' : ''}`}
+              className="field"
             />
+            <label htmlFor="login-password" className={motion.floatingLabel}>Mật khẩu</label>
             <button
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              className="min-h-12 shrink-0 rounded-xl border border-[#393940] px-3 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6366F1]"
+              aria-pressed={showPassword}
+              className={motion.eyeButton}
             >
-              {showPassword ? 'Ẩn' : 'Hiện'}
+              <AuthEyeIcon visible={showPassword} />
             </button>
           </div>
           {passwordError && <p id="login-password-error" className="mt-1 text-sm text-rose-300">{passwordError}</p>}
@@ -200,8 +223,8 @@ function UnifiedLoginPage() {
         {authError && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{authError === 'expired-link' ? 'Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy đăng ký lại hoặc gửi yêu cầu mới.' : authError === 'verification-failed' ? 'Máy chủ chưa xác minh được liên kết. Hãy kiểm tra cấu hình Supabase hoặc thử gửi lại email.' : 'Liên kết xác nhận không hợp lệ hoặc thiếu mã xác minh.'}</p>}
         {confirmed && !authError && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">Email đã được xác nhận. Bạn có thể đăng nhập bằng email và mật khẩu vừa đăng ký.</p>}
 
-        <button type="submit" disabled={!canSubmit} className="primary min-h-12 w-full rounded-xl font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">
-          {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        <button type="submit" disabled={!canSubmit || loginSuccess} aria-label={loginSuccess ? 'Đăng nhập thành công' : undefined} className={`primary min-h-12 w-full rounded-xl font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] ${motion.submit} ${loading ? motion.submitBusy : ''} ${loginSuccess ? motion.submitSuccess : ''}`}>
+          <span>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</span><svg className={motion.successIcon} viewBox="0 0 22 22" aria-hidden="true"><path d="m5.5 11.5 4 4L17 7.5" /></svg>
         </button>
 
         {canResendConfirmation && validEmail(email) && <button type="button" disabled={resendingConfirmation || cooldownSeconds > 0 || !hasSupabaseAuthConfig} onClick={() => void resendConfirmation()} className="min-h-11 w-full rounded-xl border border-white/20 px-4 text-sm text-white disabled:opacity-50">{resendingConfirmation ? 'Đang gửi lại…' : cooldownSeconds > 0 ? `Gửi lại sau ${cooldownText}` : 'Gửi lại email xác nhận'}</button>}
