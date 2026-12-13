@@ -23,6 +23,7 @@ function UnifiedLoginPage() {
   const params = useSearchParams();
   const requestedReturnTo = params.get('returnTo');
   const destination = safeReturnTo(requestedReturnTo);
+  const googleError = params.get('error');
   const registerHref = requestedReturnTo ? `/register?returnTo=${encodeURIComponent(destination)}` : '/register';
   const roleParam = params.get('role'); // e.g. ?role=admin
   const [selectedRole, setSelectedRole] = useState<'user' | 'admin'>(roleParam === 'admin' ? 'admin' : 'user');
@@ -34,6 +35,14 @@ function UnifiedLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const googleErrors: Record<string, string> = {
+    supabase_not_configured: 'Đăng nhập Google chưa được cấu hình với Supabase.',
+    google_provider_not_configured: 'Google chưa được bật trong Supabase Auth. Vui lòng liên hệ quản trị viên.',
+    google_email_unverified: 'Google không xác minh được email của bạn. Vui lòng thử tài khoản khác.',
+    google_account_locked: 'Tài khoản đã bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+    google_admin_not_allowed: 'Tài khoản quản trị viên không thể đăng nhập bằng Google.',
+    google_login_failed: 'Không thể hoàn tất đăng nhập bằng Google. Vui lòng thử lại.',
+  };
 
   const emailError = emailTouched && !validEmail(email) ? (email.trim() ? 'Vui lòng nhập email hợp lệ.' : 'Vui lòng nhập email.') : '';
   const passwordError = passwordTouched && !password ? 'Vui lòng nhập mật khẩu.' : '';
@@ -140,6 +149,29 @@ function UnifiedLoginPage() {
           </button>
         </div>
       </div>
+
+      {selectedRole === 'user' && googleError && googleErrors[googleError] && (
+        <p role="alert" aria-live="assertive" className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+          {googleErrors[googleError]}
+        </p>
+      )}
+
+      {selectedRole === 'user' && (
+        <>
+          <a
+            href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`}
+            className="mb-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#393940] bg-[#17171B] px-4 text-sm font-semibold text-white hover:bg-[#202025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]"
+          >
+            <span aria-hidden="true" className="font-bold text-base">G</span>
+            Đăng nhập bằng Google
+          </a>
+          <div className="mb-5 flex items-center gap-3 text-xs text-[#8E8E93]">
+            <span className="h-px flex-1 bg-[#29292F]" />
+            HOẶC ĐĂNG NHẬP BẰNG EMAIL
+            <span className="h-px flex-1 bg-[#29292F]" />
+          </div>
+        </>
+      )}
 
       {/* FORM FIELDS */}
       <form onSubmit={submit} noValidate className="space-y-4">

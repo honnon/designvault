@@ -23,6 +23,7 @@ function UserLoginForm() {
   const params = useSearchParams();
   const requestedReturnTo = params.get('returnTo');
   const destination = safeReturnTo(requestedReturnTo);
+  const googleError = params.get('error');
   const registerHref = requestedReturnTo ? `/register?returnTo=${encodeURIComponent(destination)}` : '/register';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,6 +32,14 @@ function UserLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const googleErrors: Record<string, string> = {
+    supabase_not_configured: 'Đăng nhập Google chưa được cấu hình với Supabase.',
+    google_provider_not_configured: 'Google chưa được bật trong Supabase Auth. Vui lòng liên hệ quản trị viên.',
+    google_email_unverified: 'Google không xác minh được email của bạn. Vui lòng thử tài khoản khác.',
+    google_account_locked: 'Tài khoản đã bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+    google_admin_not_allowed: 'Tài khoản quản trị viên không thể đăng nhập bằng Google.',
+    google_login_failed: 'Không thể hoàn tất đăng nhập bằng Google. Vui lòng thử lại.',
+  };
 
   const emailError = emailTouched && !validEmail(email) ? (email.trim() ? 'Vui lòng nhập email hợp lệ.' : 'Vui lòng nhập email.') : '';
   const passwordError = passwordTouched && !password ? 'Vui lòng nhập mật khẩu.' : '';
@@ -64,10 +73,31 @@ function UserLoginForm() {
   }
 
   return (
-    <AuthPageShell title="Đăng nhập Người dùng">
+    <AuthPageShell title="Đăng nhập Người dùng" showDevelopmentNotice={false}>
       <div className="mb-4 flex items-center justify-between rounded-xl border border-[#232328] bg-[#121215] px-4 py-2.5 text-xs text-[#8E8E93]">
         <span>Cổng đăng nhập: <strong>Thành viên & Sáng tạo</strong></span>
         <Link href="/login" className="text-[#6366F1] hover:underline">Đổi vai trò</Link>
+      </div>
+
+      {googleError && googleErrors[googleError] && (
+        <p role="alert" aria-live="assertive" className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+          {googleErrors[googleError]}
+        </p>
+      )}
+
+      <a
+        href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`}
+        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#393940] bg-[#17171B] px-4 text-sm font-semibold text-white hover:bg-[#202025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]"
+      >
+        <span aria-hidden="true" className="font-bold text-base">G</span>
+        Đăng nhập bằng Google
+      </a>
+      <p className="mt-2 text-center text-xs text-[#8E8E93]">Xác thực Google trực tiếp qua Supabase Auth.</p>
+
+      <div className="my-5 flex items-center gap-3 text-xs text-[#8E8E93]">
+        <span className="h-px flex-1 bg-[#29292F]" />
+        HOẶC ĐĂNG NHẬP BẰNG EMAIL
+        <span className="h-px flex-1 bg-[#29292F]" />
       </div>
 
       <form onSubmit={submit} noValidate className="space-y-4">

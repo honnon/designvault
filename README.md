@@ -12,6 +12,10 @@ npm run dev
 
 Set a long random `DESIGNVAULT_PASSWORD_SALT` and local development credentials in `.env.local` before using the server authentication API. `.env.local` and `.data/` must not be committed.
 
+### Google sign-in
+
+Google sign-in uses Supabase Auth. In Supabase Dashboard, enable Google under **Authentication → Sign In / Providers**, enter the Google OAuth client ID and secret there, and add `http://localhost:3000/api/auth/google/callback` under **Authentication → URL Configuration → Redirect URLs**. In Google Cloud, add the Supabase project's Auth callback URL (shown in the Supabase Google provider settings) to the OAuth client's authorized redirect URIs. The application uses the existing Supabase URL and publishable key in `.env.local`; do not add a Google client secret or Supabase secret key to the application environment. For deployment, allow-list the production HTTPS callback in Supabase. Google Auth accounts and profiles are managed by Supabase; the current app also mirrors member details into the local JSON store because most non-auth business APIs have not yet migrated from JSON.
+
 ## Current architecture
 
 - Pages and route handlers: `src/app/`

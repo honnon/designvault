@@ -13,7 +13,7 @@ The Supabase target is **Next.js + Supabase Auth + PostgreSQL + Storage**. For t
 
 1. Install/use Supabase CLI with Docker, then run `supabase start` and `supabase db reset` to apply both migrations and the seed locally. Review the schema/policies before linking a hosted project.
 2. Add the project URL and publishable key to `.env.local`, then connect categories, public products, creator profiles, and published articles to the UI.
-3. Implement profile signup/sign-in and staff content management using Supabase Auth. Never trust a role supplied in user metadata; grant roles through the guarded admin RPC or a trusted server.
+3. Configure the Google provider under Supabase Auth and allow-list `/api/auth/google/callback` in the Supabase Auth redirect URLs. The Next.js Google login route uses Supabase Auth's authorization-code/PKCE flow; Supabase creates the Auth user and profile. Never trust a role supplied in user metadata; grant roles through the guarded admin RPC or a trusted server.
 4. Keep orders, payments, entitlements, memberships, reviews, coupons, seller applications, and reports inaccessible except for their explicit owner/staff read or submission policies. Add and review write policies as each later feature is integrated.
 5. Issue private product download links only from a trusted server flow after checking entitlement and quota. The private bucket intentionally has no member read policy yet.
 
@@ -28,7 +28,7 @@ Catalog preview images belong in the public `product-previews` bucket. Paid prod
 - These migrations have not yet been applied to a Supabase project. Only the public Catalog/creator/article GET endpoints have code to read from Supabase; the rest of the Next.js API still uses the JSON store.
 - Public Catalog/creator/article reads use Supabase when both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set; without them, the routes fall back to the existing local JSON/static seed so the app still runs locally.
 - The SQL seed comes from tracked frontend fixtures, not `.data/designvault.json`; local store changes, accounts, and uploaded files are not migrated automatically.
-- Login, profile management, product/category writes, and the Admin/Seller screens still use the existing development JSON authentication/store. Do not treat those write paths as Supabase-backed until Supabase Auth and the authorized write APIs are integrated.
+- Google identity and the Supabase Auth session use Supabase Auth. The Google callback currently mirrors member identity into the local JSON store and starts the app's existing JSON-backed session so current APIs continue to work. Email/password login, profile management, product/category writes, and the Admin/Seller screens still use the JSON store; they are not yet Supabase-backed.
 - The current app uses string IDs and camelCase response objects. The database keeps text IDs for catalog/business records and UUIDs for Auth-linked profiles; a frontend data-access adapter must map database `snake_case` to application `camelCase`.
 - The UI currently exposes flows beyond Catalog/content. Their tables exist, but those flows are not integrated just because their tables are present.
 - Seed media uses the reserved `example.invalid` domain. Replace those paths with uploaded files before deployment.
