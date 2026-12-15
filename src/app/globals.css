@@ -19,6 +19,7 @@
 }
 
 :root {
+  color-scheme: dark;
   --color-obsidian: #08080A;
   --color-charcoal: #121215;
   --color-ivory: #FAFAFA;
@@ -31,18 +32,79 @@
   --dv-border: #2A2A32;
   --dv-text-muted: #A1A1AA;
   --dv-accent: #818CF8;
+  --dv-text: #FAFAFA;
+  --dv-text-strong: #F4F4F5;
   --dv-content-width: 80rem;
 }
 
 html, body {
   background-color: var(--dv-background);
-  color: #FAFAFA;
+  color: var(--dv-text);
   font-family: 'Inter', sans-serif;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   margin: 0;
   padding: 0;
   line-height: 1.5;
+}
+
+/* One quiet night sky behind every dark page. Content surfaces stay opaque for contrast. */
+html[data-theme='dark'] body {
+  position: relative;
+  isolation: isolate;
+  background-color: #05060a;
+  background-image:
+    radial-gradient(1px 1px at 7% 18%, rgba(220,238,255,.31) 98%, transparent),
+    radial-gradient(1px 1px at 19% 74%, rgba(179,212,255,.25) 98%, transparent),
+    radial-gradient(1px 1px at 31% 39%, rgba(230,244,255,.36) 98%, transparent),
+    radial-gradient(1px 1px at 43% 8%, rgba(177,214,255,.26) 98%, transparent),
+    radial-gradient(1px 1px at 56% 83%, rgba(231,245,255,.30) 98%, transparent),
+    radial-gradient(1px 1px at 68% 24%, rgba(181,219,255,.27) 98%, transparent),
+    radial-gradient(1px 1px at 79% 63%, rgba(234,247,255,.32) 98%, transparent),
+    radial-gradient(1px 1px at 92% 38%, rgba(190,223,255,.27) 98%, transparent),
+    radial-gradient(ellipse at 15% 11%, rgba(39,65,112,.13), transparent 43%),
+    radial-gradient(ellipse at 88% 86%, rgba(65,54,112,.10), transparent 45%);
+  background-attachment: fixed;
+}
+
+html[data-theme='dark'] body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 24% 27%, rgba(202,230,255,.58) 98%, transparent),
+    radial-gradient(2px 2px at 71% 57%, rgba(190,218,255,.48) 98%, transparent),
+    radial-gradient(2px 2px at 88% 16%, rgba(228,244,255,.48) 98%, transparent);
+  filter: drop-shadow(0 0 5px rgba(125,185,255,.35));
+  opacity: .22;
+  animation: dv-starlight 9s ease-in-out infinite alternate;
+}
+
+html[data-theme='dark'] :is(main, section, footer):is([class~='bg-[#08080A]'], [class~='bg-[#0D0D10]']) {
+  background-color: transparent;
+}
+
+@keyframes dv-starlight {
+  to { opacity: .52; }
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ::selection {

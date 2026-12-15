@@ -11,7 +11,11 @@ export async function GET(request: NextRequest) {
     const callbackUrl = new URL('/api/auth/google/callback', request.url);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: callbackUrl.toString(), scopes: 'openid email profile' },
+      options: {
+        redirectTo: callbackUrl.toString(),
+        scopes: 'openid email profile',
+        queryParams: { prompt: 'select_account' },
+      },
     });
 
     if (error || !data.url) {

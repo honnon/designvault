@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import RequireAuth from '@/components/RequireAuth';
 import { useAuth } from '@/context/AuthContext';
+import styles from './AdminPage.module.css';
 import type {
   Product,
   Order,
@@ -164,10 +165,16 @@ function AdminContent() {
             Trang này chỉ dành riêng cho tài khoản Quản trị viên (Admin). Bạn không có quyền xem hoặc thao tác tại đây.
           </p>
           <Link
-            href="/login?returnTo=%2Fadmin"
+            href="/login/admin"
             className="mt-6 inline-block rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500"
           >
             Đăng nhập tài khoản Quản trị
+          </Link>
+          <Link
+            href="/login"
+            className="mt-3 block text-sm text-[#B0B0B8] underline underline-offset-4 hover:text-white"
+          >
+            Đăng nhập bằng tài khoản người dùng
           </Link>
         </div>
       </main>
@@ -326,35 +333,30 @@ function AdminContent() {
     ['analytics', 'Phân tích Doanh thu', 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
   ];
 
+  const adminName = user?.name?.trim() || user?.email?.split('@')[0] || 'Quản trị viên';
+  const adminInitials = adminName.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase('vi')).join('') || 'DV';
+
   return (
-    <main className="min-h-screen bg-[#08080A] text-white">
+    <main className={styles.page}>
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
 
-      <div className="mx-auto max-w-7xl px-4 pb-24 pt-32 sm:px-6">
-        {/* Top Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#232328] pb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-amber-400"></span>
-              <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">DESIGNVAULT CMS & ADMIN</p>
+      <div className={styles.container}>
+        <p className={styles.breadcrumb}><span>DESIGNVAULT</span><span aria-hidden="true">/</span><span>CONTROL ROOM</span></p>
+        <header className={styles.hero}>
+          <div className={styles.heroIdentity}>
+            <div className={styles.avatar} aria-hidden="true">{adminInitials}</div>
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}>DESIGNVAULT · CONTROL ROOM</p>
+              <h1>Điều hành nền tảng</h1>
+              <p>Xin chào, <strong>{adminName}</strong><span className={styles.email}> · {user?.email}</span></p>
             </div>
-            <h1 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">Trung tâm Quản trị Nền tảng</h1>
-            <p className="mt-1 text-sm text-[#8E8E93]">
-              Xin chào, <strong>{user?.name}</strong> ({user?.email}) · Quyền: <span className="uppercase text-amber-400">Admin</span>
-            </p>
-            {adminDataSource && <p className={`mt-2 text-xs font-medium ${adminDataSource === 'supabase' ? 'text-emerald-300' : 'text-amber-300'}`}>
-              Nguồn dữ liệu: {adminDataSource === 'supabase' ? 'Supabase PostgreSQL' : 'JSON cục bộ'}
-            </p>}
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="rounded-xl border border-[#232328] bg-[#121215] px-4 py-2 text-xs font-medium text-[#8E8E93] hover:text-white"
-            >
-              Về trang chủ
-            </Link>
-          </div>
-        </div>
+          <aside className={styles.heroMeta}>
+            <span className={styles.roleBadge}><span aria-hidden="true" className={styles.statusDot} />QUẢN TRỊ VIÊN</span>
+            {adminDataSource ? <span className={`${styles.sourceBadge} ${adminDataSource === 'supabase' ? styles.sourceLive : styles.sourceLocal}`}><span aria-hidden="true" />{adminDataSource === 'supabase' ? 'Supabase PostgreSQL' : 'JSON cục bộ'}</span> : <span className={styles.metaLabel}>Đang xác định nguồn dữ liệu…</span>}
+            <Link href="/" className={styles.homeLink}>Về trang chủ <span aria-hidden="true">↗</span></Link>
+          </aside>
+        </header>
 
         {adminDataSource === 'json-store' && (
           <div role="alert" className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
@@ -382,27 +384,27 @@ function AdminContent() {
         )}
 
         {/* Navigation Tabs */}
-        <div className="mt-8 flex flex-wrap gap-2 overflow-x-auto pb-2">
+        <nav aria-label="Khu vực quản trị" className={styles.nav}>
+          <div className={styles.tabs}>
           {nav.map(([id, label, iconPath]) => (
             <button
               key={id}
+              type="button"
+              aria-pressed={tab === id}
               onClick={() => {
                 setTab(id);
                 setQuery('');
               }}
-              className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition ${
-                tab === id
-                  ? 'border-amber-400 bg-amber-400/10 text-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.15)]'
-                  : 'border-[#232328] bg-[#121215] text-[#8E8E93] hover:border-[#393940] hover:text-white'
-              }`}
+              className={`${styles.tab} ${tab === id ? styles.tabActive : ''}`}
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg aria-hidden="true" className={styles.tabIcon} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={iconPath} />
               </svg>
               <span>{label}</span>
             </button>
           ))}
-        </div>
+          </div>
+        </nav>
 
         {loading ? (
           <div className="mt-16 text-center text-sm text-[#8E8E93]">Đang tải dữ liệu quản trị...</div>
@@ -418,76 +420,75 @@ function AdminContent() {
             </button>
           </div>
         ) : (
-          <div className="mt-8">
+          <div className={styles.content}>
             {/* 1. OVERVIEW */}
             {tab === 'overview' && (
               <div className="space-y-8">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className={styles.metricGrid} aria-label="Tóm tắt nền tảng">
                   {[
-                    ['Tổng người dùng', users.length, 'Người dùng đã đăng ký', 'text-indigo-400'],
-                    ['Tài nguyên số', catalogProducts === null ? '—' : catalogProducts.length, catalogLoadError ? 'Catalog hiện chưa tải được' : 'Tổng tài nguyên trong Catalog', 'text-emerald-400'],
-                    ['Đơn hàng hoàn tất', paidOrders.length, 'Giao dịch đã thanh toán', 'text-cyan-400'],
+                    ['Tổng người dùng', users.length, 'Người dùng đã đăng ký'],
+                    ['Tài nguyên số', catalogProducts === null ? '—' : catalogProducts.length, catalogLoadError ? 'Catalog hiện chưa tải được' : 'Tổng tài nguyên trong Catalog'],
+                    ['Đơn hàng hoàn tất', paidOrders.length, 'Giao dịch đã thanh toán'],
                     [
                       'Tổng doanh thu',
                       `${paidOrders.reduce((sum, item) => sum + item.totalVnd, 0).toLocaleString('vi-VN')}₫`,
                       'Doanh thu thuần marketplace',
-                      'text-amber-400',
                     ],
-                  ].map(([label, value, desc, colorClass]) => (
-                    <div key={String(label)} className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
-                      <p className="text-xs uppercase tracking-wider text-[#8E8E93]">{label}</p>
-                      <p className={`mt-3 text-3xl font-bold ${colorClass}`}>{value}</p>
-                      <p className="mt-2 text-xs text-[#8E8E93]">{desc}</p>
+                  ].map(([label, value, desc]) => (
+                    <div key={String(label)} className={styles.metric}>
+                      <p className={styles.metricLabel}>{label}</p>
+                      <p className={styles.metricValue}>{typeof value === 'number' ? value.toLocaleString('vi-VN') : value}</p>
+                      <p className={styles.metricDetail}>{desc}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Sub Overview Grid */}
-                <div className="grid gap-6 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
-                    <h3 className="text-lg font-semibold text-white">Yêu cầu cần xử lý</h3>
-                    <div className="mt-4 space-y-3">
-                      <div className="flex items-center justify-between rounded-xl border border-[#232328] bg-[#18181D] p-4">
+                <div className={styles.overviewGrid}>
+                  <section className={styles.overviewPanel}>
+                    <div className={styles.panelHeading}><p className={styles.panelEyebrow}>HÀNG ĐỢI</p><h2>Yêu cầu cần xử lý</h2></div>
+                    <div className={styles.actionList}>
+                      <div className={styles.actionRow}>
                         <div>
-                          <p className="font-medium text-white">Đơn xin làm Seller đang chờ</p>
-                          <p className="text-xs text-[#8E8E93]">{sellerApps.filter((a) => a.status === 'pending').length} đơn mới</p>
+                          <p className={styles.actionTitle}>Đơn xin làm Seller đang chờ</p>
+                          <p className={styles.actionDetail}>{sellerApps.filter((a) => a.status === 'pending').length} đơn cần xem xét</p>
                         </div>
                         <button
                           onClick={() => setTab('seller_applications')}
-                          className="rounded-lg bg-[#232328] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#323238]"
+                          className={styles.actionLink}
                         >
                           Xem xét
                         </button>
                       </div>
-                      <div className="flex items-center justify-between rounded-xl border border-[#232328] bg-[#18181D] p-4">
+                      <div className={styles.actionRow}>
                         <div>
-                          <p className="font-medium text-white">Báo cáo vi phạm chưa giải quyết</p>
-                          <p className="text-xs text-[#8E8E93]">{reports.filter((r) => r.status === 'pending').length} khiếu nại</p>
+                          <p className={styles.actionTitle}>Báo cáo vi phạm chưa giải quyết</p>
+                          <p className={styles.actionDetail}>{reports.filter((r) => r.status === 'pending').length} báo cáo mới</p>
                         </div>
                         <button
                           onClick={() => setTab('reports')}
-                          className="rounded-lg bg-[#232328] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#323238]"
+                          className={styles.actionLink}
                         >
                           Xử lý
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </section>
 
-                  <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
-                    <h3 className="text-lg font-semibold text-white">Cấu trúc 4 Nhóm Tài Nguyên</h3>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
+                  <section className={styles.overviewPanel}>
+                    <div className={styles.panelHeading}><p className={styles.panelEyebrow}>CATALOG</p><h2>Nhóm tài nguyên</h2></div>
+                    <div className={styles.categoryList}>
                       {(['Icon', 'Font & Typography', 'Stock Photos & Backgrounds', 'Mockups'] as const).map((cat) => {
                         const count = catalogProducts?.filter((p) => p.category === cat).length;
                         return (
-                          <div key={cat} className="rounded-xl border border-[#232328] bg-[#18181D] p-3">
-                            <p className="text-xs text-[#8E8E93]">{cat}</p>
-                            <p className="mt-1 text-xl font-bold text-white">{count === undefined ? '—' : `${count} tài nguyên`}</p>
+                          <div key={cat} className={styles.categoryRow}>
+                            <p>{cat}</p>
+                            <strong>{count === undefined ? '—' : count.toLocaleString('vi-VN')}</strong>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 </div>
               </div>
             )}
@@ -878,29 +879,34 @@ function AdminContent() {
 
             {/* 7. MEMBERSHIP PLANS */}
             {tab === 'membership' && (
-              <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
-                <h2 className="text-xl font-semibold">Cấu hình Gói Thành viên & Hạn mức Tải (Quota)</h2>
-                <p className="mt-1 text-xs text-[#8E8E93]">
-                  Quản lý giá, hạn mức tải hàng tháng và quyền lợi gói VIP / Pro.
-                </p>
+              <section className={styles.membershipPanel}>
+                <header className={styles.membershipHeader}>
+                  <div>
+                    <p className={styles.membershipEyebrow}>MEMBERSHIP</p>
+                    <h2 className={styles.membershipTitle}>Gói thành viên</h2>
+                    <p className={styles.membershipSubtitle}>Giá và hạn mức tải theo cấu hình hiện tại.</p>
+                  </div>
+                  <span className={styles.membershipBadge}>Danh sách gói</span>
+                </header>
 
-                <div className="mt-6 grid gap-6 md:grid-cols-3">
-                  {plans.map((p) => (
-                    <div key={p.id} className="rounded-2xl border border-[#232328] bg-[#18181D] p-6">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xl font-bold uppercase text-white">{p.name}</h3>
-                        <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-semibold text-indigo-300">
-                          {p.downloadLimit} lượt / tháng
-                        </span>
-                      </div>
-                      <p className="mt-4 text-2xl font-bold text-amber-400">
-                        {p.priceVnd.toLocaleString('vi-VN')}₫
-                      </p>
-                      <p className="mt-2 text-xs text-[#8E8E93]">{p.description}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                {plans.length ? (
+                  <div className={styles.planGrid}>
+                    {plans.map((p) => (
+                      <article key={p.id} className={`${styles.planCard} ${p.priceVnd === 0 ? styles.planFree : styles.planPaid}`}>
+                        <div className={styles.planTop}>
+                          <span className={styles.planMark} aria-hidden="true">{p.name.slice(0, 1).toUpperCase()}</span>
+                          <span className={styles.planLimit}>{p.downloadLimit.toLocaleString('vi-VN')} lượt / tháng</span>
+                        </div>
+                        <h3 className={styles.planName}>{p.name}</h3>
+                        <p className={styles.planPrice}>{p.priceVnd === 0 ? 'Miễn phí' : `${p.priceVnd.toLocaleString('vi-VN')}₫`}</p>
+                        <p className={styles.planDescription}>{p.description || 'Chưa có mô tả cho gói này.'}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.planEmpty}>Chưa có gói thành viên nào được cấu hình.</p>
+                )}
+              </section>
             )}
 
             {/* 8. TRANSACTIONS */}

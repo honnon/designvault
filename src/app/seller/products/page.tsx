@@ -37,7 +37,7 @@ function ProductsContent() {
     return matchesQuery && (filter === 'all' || product.status === filter);
   }), [products, query, filter]);
 
-  return <SellerStudioShell title="Sản phẩm của tôi" description="Tạo bản nháp, chuẩn bị tệp, gửi Admin duyệt và theo dõi trạng thái xuất bản.">
+  return <SellerStudioShell title="Sản phẩm" description="Tạo, chỉnh sửa và theo dõi trạng thái sản phẩm.">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm sản phẩm…" aria-label="Tìm sản phẩm" className="field min-h-11 w-full sm:max-w-sm" />
       <Link href="/seller/products/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-[#E6C7A5] sm:w-auto">+ Tạo sản phẩm</Link>
@@ -58,7 +58,7 @@ function ProductsContent() {
           <h2 className="mt-1 line-clamp-2 min-h-12 font-semibold">{product.title}</h2>
           <div className="mt-4 flex items-center justify-between gap-3 text-xs text-[#A1A1AA]"><span>{product.isFree ? 'Miễn phí' : `${product.price.vnd} ₫`}</span><span>{product.downloads} lượt tải</span></div>
           {product.status === 'rejected' && <p className="mt-3 text-xs text-rose-200">Admin yêu cầu chỉnh sửa. Mở sản phẩm để cập nhật và gửi lại.</p>}
-          <Link href={`/seller/products/${encodeURIComponent(product.id)}/edit`} className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/15 text-sm hover:border-white/40">Mở quản lý sản phẩm</Link>
+          <Link href={`/seller/products/${encodeURIComponent(product.id)}/edit`} className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/15 text-sm hover:border-white/40">Quản lý</Link>
         </div>
       </article>)}
       {!filtered.length && !error && <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A1A1AA] sm:col-span-2 xl:col-span-3">{products.length ? 'Không tìm thấy sản phẩm theo bộ lọc.' : 'Bạn chưa có sản phẩm. Tạo bản nháp đầu tiên để bắt đầu.'}</div>}

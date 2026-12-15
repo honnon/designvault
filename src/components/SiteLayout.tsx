@@ -27,7 +27,7 @@ export default function SiteLayout({
   const { itemCount } = useCart();
 
   return (
-    <div className="relative min-h-screen bg-[var(--dv-background)] text-[#FAFAFA]">
+    <div className="relative min-h-screen bg-transparent text-[#FAFAFA]">
       <Header variant={headerVariant} currency={currency} showCurrencyToggle={showCurrencyToggle} />
       <div className={flush ? '' : 'site-page'}>{children}</div>
       {footer && <Footer />}

@@ -4,6 +4,7 @@ import { FormEvent, Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthPageShell from '@/components/AuthPageShell';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { useAuth } from '@/context/AuthContext';
 import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
 
@@ -83,7 +84,7 @@ function UserLoginForm() {
       <form onSubmit={submit} noValidate className="space-y-4">
         {googleErrorMessage[googleError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleErrorMessage[googleError ?? '']}</p>}
         {hasSupabaseAuthConfig && <>
-          <a href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#393940] bg-[#17171B] px-4 text-sm font-semibold text-white hover:bg-[#202025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]"><span aria-hidden="true" className="font-bold">G</span>Đăng nhập bằng Google</a>
+          <GoogleSignInButton returnTo={destination} />
           <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-[#29292F]" />hoặc tiếp tục bằng email<span className="h-px flex-1 bg-[#29292F]" /></div>
         </>}
         <div>

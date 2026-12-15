@@ -36,6 +36,7 @@ try {
   if (process.env.DESIGNVAULT_DARK_HOME_SCREENSHOT) { await desktop.page.goto(origin); await desktop.page.getByRole('navigation', { name: 'Danh mục nổi bật' }).getByRole('link', { name: /Icon/ }).first().waitFor(); await desktop.page.screenshot({ path: process.env.DESIGNVAULT_DARK_HOME_SCREENSHOT }); }
   await desktop.page.goto(`${origin}/explore`);
   await desktop.page.getByRole('switch', { name: 'Giao diện tối' }).waitFor();
+  assert.notEqual(await desktop.page.getByRole('link', { name: 'DESIGNVAULT — Trang chủ' }).first().evaluate((element) => getComputedStyle(element).textShadow), 'none', 'Desktop logo should retain its glow');
   assert.equal(await desktop.page.getByRole('button', { name: /Đổi đơn vị tiền tệ/ }).count(), 0);
   await desktop.page.getByRole('switch', { name: 'Giao diện tối' }).click();
   assert.equal(await desktop.page.evaluate(() => document.documentElement.dataset.theme), 'light');
@@ -66,6 +67,7 @@ try {
   if (process.env.DESIGNVAULT_LIGHT_PRICING_SCREENSHOT) { await desktop.page.waitForTimeout(850); await desktop.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_PRICING_SCREENSHOT }); }
   await desktop.page.goto(`${origin}/login`);
   assert.equal(await desktop.page.evaluate(() => document.documentElement.dataset.theme), 'light', 'Auth pages should also use light mode');
+  if (process.env.DESIGNVAULT_LIGHT_LOGIN_SCREENSHOT) { await desktop.page.waitForTimeout(700); await desktop.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_LOGIN_SCREENSHOT }); }
   const floatingLabel = desktop.page.locator('label[for="login-email"]');
   const initialTransform = await floatingLabel.evaluate((element) => getComputedStyle(element).transform);
   await desktop.page.locator('#login-email').focus();
@@ -74,7 +76,6 @@ try {
   await desktop.page.locator('#login-password').fill('test-password');
   await desktop.page.getByRole('button', { name: 'Hiện mật khẩu' }).click();
   assert.equal(await desktop.page.locator('#login-password').getAttribute('type'), 'text');
-  if (process.env.DESIGNVAULT_LIGHT_LOGIN_SCREENSHOT) await desktop.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_LOGIN_SCREENSHOT });
   await desktop.page.goto(`${origin}/register`);
   await desktop.page.locator('#register-password').fill('Abcdef12');
   await desktop.page.getByRole('meter', { name: 'Độ mạnh mật khẩu' }).waitFor();
@@ -89,8 +90,14 @@ try {
   await desktop.page.keyboard.press('Escape');
   assert.equal(await desktop.page.getByRole('dialog', { name: 'Tìm kiếm tài nguyên' }).count(), 0);
   await desktop.page.getByRole('button', { name: 'Tìm kiếm tài nguyên' }).click();
-  await desktop.page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).fill('mockup');
-  await desktop.page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).press('Enter');
+  const searchBox = desktop.page.getByRole('combobox', { name: 'Từ khóa tìm kiếm' });
+  await searchBox.fill('mockup');
+  await desktop.page.getByRole('option').first().waitFor();
+  await searchBox.press('ArrowDown');
+  await searchBox.press('Enter');
+  assert.equal(await searchBox.inputValue(), 'Tài nguyên 1', 'Autocomplete should fill the selected real result');
+  await searchBox.fill('mockup');
+  await desktop.page.getByRole('dialog', { name: 'Tìm kiếm tài nguyên' }).getByRole('button', { name: /Tìm kiếm/ }).click();
   await desktop.page.waitForURL('**/explore?q=mockup');
   await desktop.page.getByRole('switch', { name: 'Giao diện tối' }).click();
   assert.equal(await desktop.page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'Switch should return to dark mode');
@@ -101,22 +108,69 @@ try {
   await desktop.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await desktop.page.getByRole('button', { name: 'Đăng nhập thành công' }).waitFor();
   await desktop.page.waitForURL('**/explore');
+  const accountTrigger = desktop.page.getByRole('button', { name: 'Mở menu tài khoản' });
+  await accountTrigger.focus();
+  await accountTrigger.press('ArrowDown');
+  const accountMenu = desktop.page.getByRole('menu', { name: 'Menu tài khoản' });
+  await accountMenu.waitFor();
+  assert.equal(await accountMenu.getByRole('menuitem').first().evaluate((element) => element === document.activeElement), true, 'Account menu should focus its first item');
+  await desktop.page.keyboard.press('ArrowDown');
+  assert.equal(await accountMenu.getByRole('menuitem').nth(1).evaluate((element) => element === document.activeElement), true, 'Arrow Down should move menu focus');
+  await desktop.page.keyboard.press('Escape');
+  assert.equal(await accountMenu.count(), 0, 'Escape should close the account menu');
+  assert.equal(await accountTrigger.evaluate((element) => element === document.activeElement), true, 'Escape should restore focus to the avatar');
+  await desktop.page.route('**/api/auth/forgot-password', (route) => route.fulfill({ json: { message: 'Nếu email tồn tại, Supabase sẽ gửi hướng dẫn đặt lại mật khẩu.' } }));
+  await desktop.page.goto(`${origin}/forgot-password`);
+  await desktop.page.getByLabel('Email').fill('test@example.com');
+  await desktop.page.getByRole('button', { name: 'Gửi liên kết đặt lại' }).click();
+  await desktop.page.getByRole('heading', { name: 'Kiểm tra email của bạn' }).waitFor();
+  assert.equal(await desktop.page.getByRole('button', { name: /Gửi lại sau/ }).isDisabled(), true, 'Resend must wait for the local cooldown');
+  await desktop.page.getByRole('button', { name: 'Đổi email' }).click();
+  await desktop.page.getByLabel('Email').waitFor();
   await desktop.context.close();
 
   const mobile = await prepare({ width: 375, height: 812 }, 'reduce');
+  if (process.env.DESIGNVAULT_DARK_MOBILE_HOME_SCREENSHOT) {
+    await mobile.page.goto(origin);
+    await mobile.page.getByRole('navigation', { name: 'Danh mục nổi bật' }).getByRole('link', { name: /Icon/ }).first().waitFor();
+    await mobile.page.screenshot({ path: process.env.DESIGNVAULT_DARK_MOBILE_HOME_SCREENSHOT });
+  }
   await mobile.page.goto(`${origin}/explore`);
+  assert.equal(await mobile.page.getByRole('link', { name: 'DESIGNVAULT — Trang chủ' }).first().evaluate((element) => getComputedStyle(element).textShadow), 'none', 'Mobile logo text should stay sharp in dark mode');
   await mobile.page.getByRole('button', { name: 'Mở danh mục' }).click();
   await mobile.page.getByRole('switch', { name: 'Giao diện tối' }).click();
   assert.equal(await mobile.page.evaluate(() => document.documentElement.dataset.theme), 'light');
   await mobile.page.getByRole('button', { name: 'Đóng menu', exact: true }).click();
+  assert.equal(await mobile.page.getByRole('link', { name: 'DESIGNVAULT — Trang chủ' }).first().evaluate((element) => getComputedStyle(element).textShadow), 'none', 'Mobile logo text should stay sharp in light mode');
   assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Mobile page must not overflow');
   if (process.env.DESIGNVAULT_LIGHT_MOBILE_SCREENSHOT) await mobile.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_MOBILE_SCREENSHOT });
+  if (process.env.DESIGNVAULT_LIGHT_MOBILE_SEARCH_SCREENSHOT) {
+    await mobile.page.getByRole('button', { name: 'Tìm kiếm tài nguyên' }).click();
+    await mobile.page.getByRole('combobox', { name: 'Từ khóa tìm kiếm' }).fill('mockup');
+    await mobile.page.getByRole('option').first().waitFor();
+    await mobile.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_MOBILE_SEARCH_SCREENSHOT });
+    await mobile.page.keyboard.press('Escape');
+  }
   await mobile.page.goto(origin);
   await mobile.page.getByRole('navigation', { name: 'Danh mục nổi bật' }).getByRole('link', { name: /Icon/ }).first().waitFor();
   assert.equal(await mobile.page.getByRole('navigation', { name: 'Danh mục nổi bật' }).locator('div').first().evaluate((element) => getComputedStyle(element).animationName), 'none', 'Marquee must stop with reduced motion');
-  for (const path of ['/pricing', '/login', '/register', '/categories', '/cart']) {
+  for (const path of ['/pricing', '/login', '/register', '/forgot-password', '/categories', '/cart']) {
     await mobile.page.goto(`${origin}${path}`);
     assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${path} must not overflow mobile width`);
+    if (path === '/login' && process.env.DESIGNVAULT_LIGHT_MOBILE_LOGIN_SCREENSHOT) await mobile.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_MOBILE_LOGIN_SCREENSHOT });
+    if (path === '/forgot-password' && process.env.DESIGNVAULT_LIGHT_MOBILE_RESET_SCREENSHOT) await mobile.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_MOBILE_RESET_SCREENSHOT });
+  }
+  if (process.env.DESIGNVAULT_LIGHT_MOBILE_ACCOUNT_SCREENSHOT) {
+    await mobile.page.route('**/api/auth/login', (route) => route.fulfill({ json: { user: { id: 'mobile-ui-smoke', name: 'Người kiểm tra', email: 'test@example.com', role: 'member', downloadQuota: 10, downloadsUsed: 0, createdAt: new Date().toISOString() } } }));
+    await mobile.page.goto(`${origin}/login`);
+    await mobile.page.locator('#login-email').fill('test@example.com');
+    await mobile.page.locator('#login-password').fill('valid-password');
+    await mobile.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await mobile.page.waitForURL('**/explore');
+    await mobile.page.getByRole('button', { name: 'Mở menu tài khoản' }).click();
+    await mobile.page.getByRole('menu', { name: 'Menu tài khoản' }).waitFor();
+    assert.equal(await mobile.page.getByRole('menuitem', { name: /Đăng xuất/ }).evaluate((element) => getComputedStyle(element).animationName), 'none', 'Reduced-motion account items should appear immediately');
+    await mobile.page.screenshot({ path: process.env.DESIGNVAULT_LIGHT_MOBILE_ACCOUNT_SCREENSHOT });
   }
   await mobile.context.close();
   console.log('OK: light/dark persistence, page surfaces, pricing/login, Ctrl+K, search routing, mobile toggle, reduced motion');

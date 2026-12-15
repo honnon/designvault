@@ -6,6 +6,7 @@ import RequireAuth from '@/components/RequireAuth';
 import SellerStudioShell from '@/components/SellerStudioShell';
 import SiteLayout from '@/components/SiteLayout';
 import { useAuth } from '@/context/AuthContext';
+import styles from './SellerDashboard.module.css';
 
 type Dashboard = {
   products: { total: number; draft: number; pending: number; published: number; archived: number; rejected?: number; downloads: number };
@@ -37,31 +38,31 @@ function SellerContent() {
 
   if (!['seller', 'admin'].includes(user?.role ?? '')) {
     return <SiteLayout><section className="site-container">
-      <p className="text-xs uppercase tracking-[0.2em] text-[#06B6D4]">SELLER PROGRAM</p>
-      <h1 className="mt-3 font-serif text-4xl font-bold">Bắt đầu bán tài nguyên</h1>
-      <p className="mt-4 max-w-2xl text-[#A1A1AA]">Bạn dùng tài khoản thành viên hiện tại để gửi yêu cầu. Sau khi Admin duyệt, quyền Seller được thêm vào chính tài khoản này.</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#06B6D4]">SELLER PROGRAM</p>
+      <h1 className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-4xl">Bắt đầu bán tài nguyên</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#A1A1AA]">Dùng tài khoản hiện tại. Admin duyệt xong sẽ cấp quyền Seller.</p>
       <Link href="/seller/apply" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black">Đăng ký hoặc xem trạng thái</Link>
     </section></SiteLayout>;
   }
 
-  return <SellerStudioShell title="Tổng quan cửa hàng" description={`Đang đăng nhập bằng ${user?.email ?? 'tài khoản Seller'}${user?.role === 'admin' ? ' · quyền Admin' : ''}. Theo dõi sản phẩm, đơn chờ và lượt tải tại đây.`}>
+  return <SellerStudioShell title="Tổng quan" description="Quản lý sản phẩm, đơn bán và lượt tải.">
     {error && <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-950/20 p-4 text-sm text-rose-200">{error}</div>}
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Tổng sản phẩm" value={data?.products.total} detail={`${data?.products.published ?? 0} đã xuất bản`} />
+    <div className={styles.metricStrip} aria-label="Tóm tắt hoạt động bán hàng">
+      <Metric label="Sản phẩm" value={data?.products.total} detail={`${data?.products.published ?? 0} đã đăng`} />
       <Metric label="Cần xử lý" value={(data?.products.draft ?? 0) + (data?.products.rejected ?? 0)} detail={`${data?.products.pending ?? 0} đang chờ duyệt`} />
-      <Metric label="Đơn hàng" value={data?.sales.orderLines} detail={`${data?.sales.pendingLines ?? 0} dòng đơn đang chờ`} />
-      <Metric label="Lượt tải" value={data?.products.downloads} detail="Tổng trên sản phẩm của bạn" />
+      <Metric label="Đơn bán" value={data?.sales.orderLines} detail={`${data?.sales.pendingLines ?? 0} đang chờ`} />
+      <Metric label="Lượt tải" value={data?.products.downloads} detail="Trên sản phẩm của bạn" />
     </div>
 
     <div className="mt-6 flex flex-wrap gap-3">
       <Link href="/seller/products/new" className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black">+ Tạo sản phẩm</Link>
       <Link href="/seller/products" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-5 text-sm hover:border-white/40">Quản lý sản phẩm</Link>
-      <Link href="/seller/sales" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-5 text-sm hover:border-white/40">Xem đơn bán</Link>
+      <Link href="/seller/sales" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-5 text-sm hover:border-white/40">Đơn bán</Link>
     </div>
 
     <div className="mt-8 grid gap-5 lg:grid-cols-2">
       <section className="rounded-2xl border border-white/10 bg-[#121215] p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Sản phẩm gần đây</h2><Link className="text-sm text-cyan-300" href="/seller/products">Tất cả</Link></div>
+        <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#55cfc2]">CATALOG</p><h2 className="mt-1 font-sans text-xl font-semibold tracking-tight sm:text-2xl">Sản phẩm gần đây</h2></div><Link className="text-sm text-cyan-300" href="/seller/products">Tất cả <span aria-hidden="true">↗</span></Link></div>
         <div className="mt-4 divide-y divide-white/10">
           {data?.recentProducts.map((product) => <Link key={product.id} href={`/seller/products/${encodeURIComponent(product.id)}/edit`} className="flex min-h-14 items-center justify-between gap-3 py-3 hover:text-cyan-100"><span className="truncate text-sm">{product.title}</span><StatusBadge status={product.status ?? 'draft'} /></Link>)}
           {data && data.recentProducts.length === 0 && <p className="py-5 text-sm text-[#8E8E93]">Chưa có sản phẩm. Tạo bản nháp đầu tiên để bắt đầu.</p>}
@@ -69,7 +70,7 @@ function SellerContent() {
         </div>
       </section>
       <section className="rounded-2xl border border-white/10 bg-[#121215] p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-serif text-2xl">Đơn bán gần đây</h2><Link className="text-sm text-cyan-300" href="/seller/sales">Chi tiết</Link></div>
+        <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#55cfc2]">ACTIVITY</p><h2 className="mt-1 font-sans text-xl font-semibold tracking-tight sm:text-2xl">Đơn bán gần đây</h2></div><Link className="text-sm text-cyan-300" href="/seller/sales">Xem tất cả <span aria-hidden="true">↗</span></Link></div>
         <div className="mt-4 divide-y divide-white/10">
           {data?.recentSales.map((sale) => <div key={sale.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm">{sale.title} × {sale.quantity}</p><p className="mt-1 text-xs text-[#8E8E93]">Đơn {sale.orderId.slice(0, 8)} · {new Date(sale.createdAt).toLocaleDateString('vi-VN')}</p></div><StatusBadge status={sale.paymentStatus === 'paid' ? 'paid' : sale.status} /></div>)}
           {data && data.recentSales.length === 0 && <p className="py-5 text-sm text-[#8E8E93]">Chưa có dòng đơn hàng được ghi nhận.</p>}
@@ -78,12 +79,11 @@ function SellerContent() {
       </section>
     </div>
 
-    <p className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">Số liệu doanh thu chỉ phản ánh các đơn đã được ghi nhận là đã thanh toán trong database. Nhận tiền, đối soát và chuyển khoản cho Seller chưa được triển khai.</p>
   </SellerStudioShell>;
 }
 
 function Metric({ label, value, detail }: { label: string; value?: number; detail: string }) {
-  return <div className="rounded-2xl border border-white/10 bg-[#121215] p-5"><p className="text-sm text-[#A1A1AA]">{label}</p><p className="mt-3 font-serif text-3xl font-bold">{value === undefined ? '—' : value.toLocaleString('vi-VN')}</p><p className="mt-2 text-xs text-[#777780]">{detail}</p></div>;
+  return <div className={styles.metric}><p className={styles.metricLabel}>{label}</p><p className={styles.metricValue}>{value === undefined ? '—' : value.toLocaleString('vi-VN')}</p><p className={styles.metricDetail}>{detail}</p></div>;
 }
 
 function StatusBadge({ status }: { status: string }) {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">DesignVault demo icon sheet</title>
+  <desc id="desc">Four original geometric icons included as a sample download for the DesignVault course project.</desc>
+  <rect width="960" height="600" rx="32" fill="#10131c"/>
+  <text x="64" y="82" fill="#d8e7ff" font-family="Arial, sans-serif" font-size="20" letter-spacing="5">DESIGNVAULT · SAMPLE ASSET</text>
+  <g fill="none" stroke="#72d7ef" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="190" cy="280" r="75"/><path d="M162 280h56M190 252v56"/>
+    <path d="M390 333c0-83 49-138 116-155 0 69-31 132-116 155Zm0 0c24-44 56-78 93-104"/>
+    <rect x="570" y="205" width="150" height="150" rx="34"/><path d="m610 282 29 29 58-66"/>
+    <path d="M790 344c0-74 0-124 63-160 63 36 63 86 63 160-22-16-42-23-63-23s-41 7-63 23Z"/><path d="M853 205v150"/>
+  </g>
+  <g fill="#f4c27a" font-family="Arial, sans-serif" font-size="17" letter-spacing="2">
+    <text x="132" y="430">PLUS</text><text x="362" y="430">GROWTH</text><text x="597" y="430">CHECK</text><text x="803" y="430">LEAF</text>
+  </g>
+  <text x="64" y="540" fill="#9ba8bc" font-family="Arial, sans-serif" font-size="16">Editable SVG sample · Personal and educational use</text>
+</svg>

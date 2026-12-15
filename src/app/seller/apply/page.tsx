@@ -14,17 +14,17 @@ function SellerApplyContent() {
   const { user } = useAuth();
   if (user?.role === 'seller' || user?.role === 'admin') {
     return <SiteLayout><section className="site-container">
-      <p className="text-xs uppercase tracking-[0.2em] text-[#06B6D4]">SELLER STUDIO</p>
-      <h1 className="mt-3 font-serif text-4xl font-bold">Tài khoản đã có quyền seller</h1>
-      <p className="mt-4 text-[#A1A1AA]">Không cần gửi yêu cầu thêm. Bạn có thể vào trang quản lý sản phẩm.</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#06B6D4]">SELLER STUDIO</p>
+      <h1 className="mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl">Tài khoản đã có quyền Seller</h1>
+      <p className="mt-3 text-sm leading-6 text-[#A1A1AA]">Bạn có thể mở trang quản lý sản phẩm.</p>
       <Link href={user.role === 'admin' ? '/admin' : '/seller'} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black">{user.role === 'admin' ? 'Mở trang quản trị' : 'Mở Seller Studio'}</Link>
     </section></SiteLayout>;
   }
 
   return <SiteLayout><section className="site-container">
-    <p className="text-xs uppercase tracking-[0.2em] text-[#06B6D4]">SELLER PROGRAM</p>
-    <h1 className="mt-3 max-w-3xl font-serif text-4xl font-bold sm:text-5xl">Đăng ký trở thành seller</h1>
-    <p className="mt-4 max-w-2xl text-[#A1A1AA]">Tài khoản thành viên vẫn dùng email hiện tại. Khi admin duyệt, tài khoản đó được thêm quyền seller và mở Seller Studio; bạn không cần tạo tài khoản thứ hai.</p>
+    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#06B6D4]">SELLER PROGRAM</p>
+    <h1 className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-5xl">Đăng ký Seller</h1>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-[#A1A1AA]">Dùng email hiện tại. Admin duyệt xong sẽ mở Seller Studio.</p>
     <SellerApplicationPanel />
   </section></SiteLayout>;
 }

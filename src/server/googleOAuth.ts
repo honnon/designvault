@@ -1,21 +1,8 @@
 import { NextResponse } from 'next/server';
 
+export { safeGoogleReturnTo, safeGoogleReturnToForRole } from './googleOAuthReturnTo';
+
 export const googleOAuthReturnToCookie = 'dv_google_return_to';
-
-export function safeGoogleReturnTo(value: string | null | undefined) {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f]/.test(value)) {
-    return '/explore';
-  }
-
-  try {
-    const decoded = decodeURIComponent(value);
-    if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('\\')) return '/explore';
-    const parsed = new URL(value, 'https://designvault.invalid');
-    return parsed.origin === 'https://designvault.invalid' ? `${parsed.pathname}${parsed.search}${parsed.hash}` : '/explore';
-  } catch {
-    return '/explore';
-  }
-}
 
 export function googleOAuthError(requestUrl: string, error: string) {
   const url = new URL('/login', requestUrl);

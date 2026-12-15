@@ -14,7 +14,10 @@ export async function GET(request: Request) {
       featured: params.get('featured'),
       sort: params.get('sort'),
     });
-    return NextResponse.json({ products: products.map(toPublicProduct) });
+    const requestedLimit = Number(params.get('limit'));
+    const limit = Number.isInteger(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 8) : undefined;
+    const result = limit ? products.slice(0, limit) : products;
+    return NextResponse.json({ products: result.map(toPublicProduct) });
   } catch (error) {
     console.error('[api/products] Catalog request failed.', error);
     return NextResponse.json({ error: 'Catalog service is temporarily unavailable.' }, { status: 503 });

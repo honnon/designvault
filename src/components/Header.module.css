@@ -23,8 +23,16 @@
 .proButton:hover { border-color: #d4a373; background: rgba(212,163,115,.22); }
 .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .accountMenuRoot { position: relative; }
-.accountDropdown { position: absolute; z-index: 260; top: calc(100% + 12px); right: 0; width: min(270px, calc(100vw - 24px)); padding: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 13px; background: #191c26; box-shadow: 0 22px 55px rgba(0,0,0,.58); animation: dropdown-in .16s ease-out both; }
-.accountIdentity { margin: 3px 9px 9px; overflow: hidden; color: #a8a9b1; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.accountMenuRoot .accountButton { border-radius: 50%; }
+.accountMenuRoot::after { content:''; position:absolute; right:2px; bottom:3px; width:8px; height:8px; border-radius:50%; background:#7ee8c0; box-shadow:0 0 0 2px #060608; pointer-events:none; }
+.accountDropdown { position: absolute; z-index: 260; top: calc(100% + 12px); right: 0; width: min(290px, calc(100vw - 24px)); padding: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; background: #191c26; box-shadow: 0 22px 55px rgba(0,0,0,.58); transform-origin: right -10px; animation: account-menu-in .55s cubic-bezier(.34,1.45,.64,1) both; }
+.accountDropdown > :not(.accountMenuHeading) { animation: account-item-in .35s cubic-bezier(.34,1.45,.64,1) both; }
+.accountDropdown > :nth-child(2) { animation-delay: .07s; }.accountDropdown > :nth-child(3) { animation-delay: .105s; }.accountDropdown > :nth-child(4) { animation-delay: .14s; }.accountDropdown > :nth-child(5) { animation-delay: .175s; }.accountDropdown > :nth-child(6) { animation-delay: .21s; }.accountDropdown > :nth-child(7) { animation-delay: .245s; }
+.accountMenuHeading { position: relative; display: grid; gap: 2px; padding: 10px 12px 13px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.accountPresence { position: absolute; top: 13px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: #7ee8c0; box-shadow: 0 0 0 3px rgba(126,232,192,.12); }
+.accountName { padding-right: 18px; color: #fafafa; font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accountRole { color: #c7b9f4; font-size: 11px; }
+.accountIdentity { margin: 0; overflow: hidden; color: #a8a9b1; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .accountMenuItem { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #e0e0e5; text-align: left; font: 500 12px Inter,sans-serif; text-decoration: none; cursor: pointer; }
 .accountMenuItem:hover, .accountMenuItem:focus-visible { outline: 0; background: rgba(255,255,255,.07); color: #fff; }
 .logoutItem { margin-top: 4px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0 0 8px 8px; color: #f3b8bd; }
@@ -35,6 +43,7 @@
 .categoryRow::after { content: ''; position: absolute; right: 0; bottom: -2px; left: 0; height: 2px; background: linear-gradient(90deg,rgba(96,165,250,.18),#60a5fa 26%,#c4b5fd 52%,#d4a373 76%,rgba(96,165,250,.18)); box-shadow: 0 0 8px rgba(96,165,250,.9),0 0 20px rgba(96,165,250,.46); opacity: 1; pointer-events: none; }
 .scrolled .categoryRow { height: 40px; }
 .categoryContainer { position: relative; width: min(100%, 1320px); height: 100%; display: flex; align-items: stretch; justify-content: stretch; gap: 8px; margin: 0 auto; padding: 0 14px; }
+.categoryContainerLoading { visibility: hidden; }
 .categoryItem, .categoryContainer > .categoryAction { min-width: 0; flex: 1 1 0; }
 .categoryItem { position: relative; display: flex; align-items: stretch; justify-content: center; }
 .categoryAction { width: 100%; min-width: 0; height: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 7px; color: #e8edfa; transition: color .18s ease, background .18s ease; }
@@ -62,6 +71,7 @@
 .sellerNavLink:hover { color: #fff; }
 .freeDot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #d4a373; box-shadow: 0 0 10px rgba(212,163,115,.55); }
 .mobileMenuButton { display: none; }
+.mobileSearchTrigger { display: none; }
 .drawerBackdrop { position: fixed; z-index: 350; inset: 0; border: 0; background: rgba(0,0,0,.66); backdrop-filter: blur(3px); }
 .mobileDrawer { position: fixed; z-index: 360; inset: 0 auto 0 0; width: min(88vw, 390px); display: flex; flex-direction: column; padding: max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)); overflow: auto; border-right: 1px solid rgba(255,255,255,.12); background: #101116; box-shadow: 20px 0 60px rgba(0,0,0,.4); transform: translateX(-105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.75,.2,1), visibility .28s; }
 .mobileDrawerOpen { visibility: visible; transform: translateX(0); }
@@ -96,7 +106,7 @@
 .drawerCurrency { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: transparent; color: #dddde2; font: 600 10px Inter,sans-serif; }
 .drawerPro { min-height: 38px; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid rgba(212,163,115,.42); border-radius: 999px; background: rgba(212,163,115,.08); color: #e6c7a5 !important; font-size: 10px !important; font-weight: 700; letter-spacing: .08em; }
 
-.authHeader { height: 68px; border-bottom: 1px solid rgba(255,255,255,.09); background: #060608; transform: none; }
+.authHeader { height: 68px; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; transform: none; }
 .searchOverlay { position: fixed; z-index: 500; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding: min(14vh,110px) 16px 20px; }
 .searchBackdrop { position: absolute; inset: 0; border: 0; background: rgba(3,5,12,.78); backdrop-filter: blur(5px); }
 .searchPanel { position: relative; width: min(100%,600px); max-height: min(75vh,640px); overflow: auto; padding: 16px; border: 1px solid rgba(165,180,252,.28); border-radius: 22px; background: #191c26; box-shadow: 0 32px 90px rgba(0,0,0,.6); animation: dropdown-in .2s ease-out both; }
@@ -106,9 +116,23 @@
 .searchHint { margin: 11px 4px 18px; color: #9299ad; font-size: 11px; }
 .searchSuggestions { display: grid; gap: 3px; }.searchSuggestions > p { margin: 0 8px 6px; color: #a6b2ca; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
 .searchSuggestions a { min-height: 43px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 9px; color: #e5e9f5; font-size: 13px; text-decoration: none; }.searchSuggestions a:hover, .searchSuggestions a:focus-visible { background: rgba(255,255,255,.08); }
+.searchOptionList { position: relative; display: grid; padding: 4px; border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: rgba(255,255,255,.025); }
+.searchSelection { position: absolute; z-index: 0; top: 4px; right: 4px; left: 4px; height: 46px; border-radius: 9px; background: rgba(165,180,252,.15); transition: transform .38s cubic-bezier(.34,1.45,.64,1); pointer-events: none; }
+.searchOption { position: relative; z-index: 1; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 4px 9px; border-radius: 9px; color: #e5e9f5; cursor: pointer; }
+.searchOptionIcon { width: 27px; height: 27px; flex: none; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #a5b4fc; }
+.searchOptionIcon svg { width: 15px; height: 15px; }
+.searchOptionText { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.searchOptionText strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.searchOptionText mark { background: none; color: inherit; font-weight: 750; }
+.searchOptionText small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9aa4b7; font-size: 10px; }
+.searchOptionEnter { color: #b8c4dd; opacity: 0; transition: opacity .15s; }
+.searchOption[aria-selected='true'] .searchOptionEnter { opacity: 1; }
+.searchOptionMessage { margin: 0; padding: 12px 9px; color: #9aa4b7; font-size: 12px; }
 .searchClose { display: block; margin: 15px 0 0 auto; padding: 7px 10px; border: 0; background: transparent; color: #a6b2ca; cursor: pointer; }
 
 @keyframes dropdown-in { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@keyframes account-menu-in { from { opacity: 0; transform: translateY(-7px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes account-item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 1199px) and (min-width: 1024px) {
   .brandRow { gap: 12px; padding-inline: 18px; }
@@ -125,6 +149,7 @@
   .mobileMenuButton { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.1); border-radius: 11px; background: rgba(255,255,255,.035); color: #dedee3; }
   .logo { font-size: clamp(15px,4vw,18px); letter-spacing: .065em; }
   .desktopSearch, .categoryRow, .currencyButton, .proButton { display: none; }
+  .mobileSearchTrigger { display: inline-flex; }
   .themeDesktop { display: none; }
   .utilities { gap: 1px; }
   .iconButton { width: 36px; height: 40px; }
@@ -141,12 +166,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header, .brandRow, .categoryRow, .readProgress, .mobileDrawer, .dropdownWrap, .accountDropdown, .categoryAction, .iconButton, .chevron { animation: none; transition: none; }
+  .header, .brandRow, .categoryRow, .readProgress, .mobileDrawer, .dropdownWrap, .accountDropdown, .accountDropdown > *, .accountDropdown > :not(.accountMenuHeading), .searchSelection, .searchOption, .categoryAction, .iconButton, .chevron { animation: none; transition: none; }
 }
 
 :global([data-theme='light']) .header { background: rgba(248,250,253,.95); color: #172033; }
 :global([data-theme='light']) .scrolled { background: rgba(248,250,253,.86); box-shadow: 0 1px 0 rgba(30,42,69,.1),0 12px 35px rgba(42,55,89,.14); }
-:global([data-theme='light']) .authHeader { background: #f8fafd; }
+:global([data-theme='light']) .authHeader { background: transparent; }
 :global([data-theme='light']) .logo, :global([data-theme='light']) .drawerLogo { color: #142944; -webkit-text-stroke: .4px #488de8; text-shadow: 0 0 2px #fff,0 0 8px rgba(96,165,250,.55),0 0 21px rgba(37,99,235,.34); }
 :global([data-theme='light']) .desktopSearch, :global([data-theme='light']) .mobileSearch { border-color: #ced8e8; background: #fff; color: #56647b; }
 :global([data-theme='light']) .desktopSearch input, :global([data-theme='light']) .mobileSearch input { color: #172033; }
@@ -162,6 +187,15 @@
 :global([data-theme='light']) .dropdownItem, :global([data-theme='light']) .accountMenuItem { color: #25344d; }
 :global([data-theme='light']) .dropdownItem:hover, :global([data-theme='light']) .accountMenuItem:hover { background: #edf2fa; color: #172033; }
 :global([data-theme='light']) .accountIdentity { color: #63718a; }
+:global([data-theme='light']) .accountMenuHeading { border-color: #e2e6ee; }
+:global([data-theme='light']) .accountMenuRoot::after { box-shadow:0 0 0 2px #f8fafd; }
+:global([data-theme='light']) .accountName { color: #172033; }
+:global([data-theme='light']) .accountRole { color: #4a3eaa; }
+:global([data-theme='light']) .searchOptionList { border-color: #d9dfeb; background: #f7f9fd; }
+:global([data-theme='light']) .searchSelection { background: #e3e9fa; }
+:global([data-theme='light']) .searchOption { color: #25344d; }
+:global([data-theme='light']) .searchOptionIcon { border-color: #d9dfeb; color: #4a3eaa; }
+:global([data-theme='light']) .searchOptionText small, :global([data-theme='light']) .searchOptionMessage { color: #64718a; }
 :global([data-theme='light']) .logoutItem, :global([data-theme='light']) .drawerLogout { color: #a73853; }
 :global([data-theme='light']) .mobileMenuButton, :global([data-theme='light']) .drawerClose { border-color: #d2dbe9; background: #fff; color: #26364e; }
 :global([data-theme='light']) .mobileDrawer { border-color: #d2dbe9; background: #f7f9fd; color: #172033; }
@@ -178,3 +212,33 @@
 :global([data-theme='light']) .searchHint, :global([data-theme='light']) .searchSuggestions > p, :global([data-theme='light']) .searchClose { color: #64718a; }
 :global([data-theme='light']) .searchSuggestions a { color: #25344d; }
 :global([data-theme='light']) .searchSuggestions a:hover { background: #eef1f7; }
+
+@media (max-width: 1023px) {
+  .logo, .logo:hover, .drawerLogo {
+    position: relative;
+    isolation: isolate;
+    color: #f8fbff;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  .logo::before, .drawerLogo::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -7px -10px;
+    border-radius: 999px;
+    background: radial-gradient(ellipse, rgba(75, 152, 255, .24), rgba(75, 152, 255, .06) 55%, transparent 78%);
+    pointer-events: none;
+  }
+  :global([data-theme='light']) .logo,
+  :global([data-theme='light']) .logo:hover,
+  :global([data-theme='light']) .drawerLogo {
+    color: #17345b;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  :global([data-theme='light']) .logo::before,
+  :global([data-theme='light']) .drawerLogo::before {
+    background: radial-gradient(ellipse, rgba(69, 130, 225, .16), rgba(69, 130, 225, .04) 55%, transparent 78%);
+  }
+}

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthPageShell from '@/components/AuthPageShell';
 import AuthEyeIcon from '@/components/AuthEyeIcon';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 import motion from '@/components/AuthFormMotion.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, isLocalJsonAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
@@ -173,25 +174,28 @@ function RegisterForm() {
   return (
     <AuthPageShell title="Tạo tài khoản">
       <form onSubmit={submit} noValidate className={motion.form}>
+        {hasSupabaseAuthConfig && <>
+          <GoogleSignInButton returnTo={destination} label="Đăng ký bằng Google" />
+          <p className="-mt-2 text-center text-xs leading-5 text-[#8E8E93]">Tài khoản Google mới sẽ được tạo với quyền thành viên.</p>
+          <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc đăng ký bằng email<span className="h-px flex-1 bg-white/10" /></div>
+        </>}
         <div>
           <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium">Họ và tên</label>
-          <input id="register-name" name="name" type="text" autoComplete="name" required maxLength={100} value={form.name} onChange={(event) => change('name', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, name: true }))} placeholder="Ví dụ: Nguyễn Văn An" aria-invalid={Boolean(fieldError('name'))} aria-describedby={`register-name-help${fieldError('name') ? ' register-name-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('name') ? 'border-rose-500' : ''}`} />
-          <p id="register-name-help" className="mt-1 text-xs text-[#A0A0A8]">Nhập đầy đủ họ và tên của bạn</p>
+          <input id="register-name" name="name" type="text" autoComplete="name" required maxLength={100} value={form.name} onChange={(event) => change('name', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, name: true }))} placeholder="Tên hiển thị" aria-invalid={Boolean(fieldError('name'))} aria-describedby={fieldError('name') ? 'register-name-error' : undefined} className={`field min-h-12 text-base focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('name') ? 'border-rose-500' : ''}`} />
           {fieldError('name') && <p id="register-name-error" className="mt-1 text-sm text-rose-300">{fieldError('name')}</p>}
         </div>
         <div>
           <label htmlFor="register-email" className="mb-1.5 block text-sm font-medium">Email</label>
-          <input id="register-email" name="email" type="email" autoComplete="email" required value={form.email} onChange={(event) => change('email', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, email: true }))} placeholder="Địa chỉ email bạn có thể mở hộp thư" aria-invalid={Boolean(fieldError('email'))} aria-describedby={`register-email-help${fieldError('email') ? ' register-email-error' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('email') ? 'border-rose-500' : ''}`} />
-          <p id="register-email-help" className="mt-1 text-xs text-[#A0A0A8]">Thư xác nhận đến chính địa chỉ này, không tự chuyển sang Gmail khác.</p>
+          <input id="register-email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={form.email} onChange={(event) => change('email', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, email: true }))} placeholder="ten@email.com" aria-invalid={Boolean(fieldError('email'))} aria-describedby={fieldError('email') ? 'register-email-error' : undefined} className={`field min-h-12 text-base focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('email') ? 'border-rose-500' : ''}`} />
           {fieldError('email') && <p id="register-email-error" className="mt-1 text-sm text-rose-300">{fieldError('email')}</p>}
         </div>
         <div>
           <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium">Mật khẩu</label>
           <div className={motion.field}>
-            <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={form.password} onChange={(event) => change('password', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, password: true }))} placeholder="Nhập mật khẩu" aria-invalid={Boolean(fieldError('password'))} aria-describedby={`register-password-help${fieldError('password') ? ' register-password-error' : ''}${passwordStarted ? ' register-password-rules' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('password') ? 'border-rose-500' : ''}`} />
+            <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={form.password} onChange={(event) => change('password', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, password: true }))} placeholder="Tạo mật khẩu" aria-invalid={Boolean(fieldError('password'))} aria-describedby={`register-password-help${fieldError('password') ? ' register-password-error' : ''}${passwordStarted ? ' register-password-rules' : ''}`} className={`field min-h-12 pr-12 text-base focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('password') ? 'border-rose-500' : ''}`} />
             <button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={showPassword} className={motion.eyeButton}><AuthEyeIcon visible={showPassword} /></button>
           </div>
-          <p id="register-password-help" className="mt-1 text-xs text-[#A0A0A8]">Tối thiểu 8 ký tự</p>
+          <p id="register-password-help" className="mt-1 text-xs leading-5 text-[#A0A0A8]">Ít nhất 8 ký tự.</p>
           {passwordStarted && <div style={{ '--strength-color': strengthColor } as CSSProperties}>
             <div className={motion.strength}><div className={motion.strengthBars} role="meter" aria-label="Độ mạnh mật khẩu" aria-valuemin={0} aria-valuemax={4} aria-valuenow={passwordStrength}>{[0,1,2,3].map((index) => <i key={index} data-active={index < passwordStrength} />)}</div><em className={motion.strengthLabel}>{['', 'Yếu', 'Trung bình', 'Khá', 'Mạnh'][passwordStrength]}</em></div>
             <ul id="register-password-rules" aria-label="Yêu cầu mật khẩu" className={motion.rules} aria-live="polite">
@@ -205,10 +209,9 @@ function RegisterForm() {
         <div>
           <label htmlFor="register-confirm" className="mb-1.5 block text-sm font-medium">Xác nhận mật khẩu</label>
           <div className={motion.field}>
-            <input id="register-confirm" name="confirm" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" required value={form.confirm} onChange={(event) => change('confirm', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, confirm: true }))} placeholder="Nhập lại mật khẩu" aria-invalid={Boolean(fieldError('confirm'))} aria-describedby={`register-confirm-help${fieldError('confirm') ? ' register-confirm-error' : ''}${form.confirm && !fieldError('confirm') ? ' register-confirm-match' : ''}`} className={`field min-h-12 focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('confirm') ? 'border-rose-500' : ''}`} />
+            <input id="register-confirm" name="confirm" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" required value={form.confirm} onChange={(event) => change('confirm', event.target.value)} onBlur={() => setTouched((current) => ({ ...current, confirm: true }))} placeholder="Nhập lại mật khẩu" aria-invalid={Boolean(fieldError('confirm'))} aria-describedby={`${fieldError('confirm') ? 'register-confirm-error' : ''}${form.confirm && !fieldError('confirm') ? ' register-confirm-match' : ''}`.trim() || undefined} className={`field min-h-12 pr-12 text-base focus-visible:ring-2 focus-visible:ring-[#6366F1] ${fieldError('confirm') ? 'border-rose-500' : ''}`} />
             <button type="button" onClick={() => setShowConfirm((shown) => !shown)} aria-label={showConfirm ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'} aria-pressed={showConfirm} className={motion.eyeButton}><AuthEyeIcon visible={showConfirm} /></button>
           </div>
-          <p id="register-confirm-help" className="mt-1 text-xs text-[#A0A0A8]">Mật khẩu xác nhận phải trùng với mật khẩu ở trên</p>
           {fieldError('confirm') && <p id="register-confirm-error" className="mt-1 text-sm text-rose-300">{fieldError('confirm')}</p>}
           {form.confirm && !fieldError('confirm') && <p id="register-confirm-match" role="status" className="mt-1 text-sm text-emerald-300">Mật khẩu đã khớp.</p>}
         </div>

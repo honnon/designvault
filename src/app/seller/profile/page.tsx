@@ -41,13 +41,13 @@ function ProfileContent() {
     finally { setSaving(false); }
   }
 
-  return <SellerStudioShell title="Hồ sơ cửa hàng" description="Thông tin cửa hàng gắn với tài khoản Seller đã được Admin duyệt; email đăng nhập của bạn không thay đổi.">
+  return <SellerStudioShell title="Hồ sơ cửa hàng" description="Thông tin hiển thị trên trang cửa hàng.">
     {loading ? <p className="text-sm text-[#8E8E93]">Đang tải hồ sơ…</p> : !profile ? <div role="alert" className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-5 text-sm leading-6 text-amber-100">{message || 'Hồ sơ cửa hàng chưa được khởi tạo.'} Hãy liên hệ Admin để kiểm tra bước duyệt Seller.</div> : <form onSubmit={submit} className="max-w-3xl space-y-5 rounded-2xl border border-white/10 bg-[#121215] p-5 sm:p-7">
       <div className="rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-[#A1A1AA]">Đường dẫn cửa hàng: <span className="text-white">/creators/{profile.slug}</span></div>
       <label className="block text-sm">Tên cửa hàng<input required minLength={2} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className="field mt-2" /></label>
-      <label className="block text-sm">Tên định danh<input required minLength={2} maxLength={40} value={handle} onChange={(event) => setHandle(event.target.value)} className="field mt-2" /><span className="mt-1 block text-xs text-[#8E8E93]">Dùng chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.</span></label>
+      <label className="block text-sm">Tên định danh<input required minLength={2} maxLength={40} value={handle} onChange={(event) => setHandle(event.target.value)} className="field mt-2" /><span className="mt-1 block text-xs leading-5 text-[#8E8E93]">Chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.</span></label>
       <label className="block text-sm">Giới thiệu<textarea maxLength={2000} value={bio} onChange={(event) => setBio(event.target.value)} className="field mt-2 min-h-32" /></label>
-      <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Địa điểm<input maxLength={120} value={location} onChange={(event) => setLocation(event.target.value)} className="field mt-2" /></label><label className="block text-sm">Ảnh đại diện URL<input type="url" value={avatarUrl} onChange={(event) => setAvatarUrl(event.target.value)} placeholder="https://…" className="field mt-2" /><span className="mt-1 block text-xs text-[#8E8E93]">Chỉ nhận liên kết HTTPS; để trống để giữ ảnh hiện tại.</span></label></div>
+      <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Địa điểm<input maxLength={120} value={location} onChange={(event) => setLocation(event.target.value)} className="field mt-2" /></label><label className="block text-sm">Ảnh đại diện<input type="url" value={avatarUrl} onChange={(event) => setAvatarUrl(event.target.value)} placeholder="https://…" className="field mt-2" /><span className="mt-1 block text-xs leading-5 text-[#8E8E93]">Dùng URL HTTPS; để trống nếu không đổi.</span></label></div>
       <button disabled={saving} className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-black disabled:opacity-50">{saving ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>
     </form>}
     {message && profile && <p role="status" className="mt-4 text-sm text-cyan-200">{message}</p>}

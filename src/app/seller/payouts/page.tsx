@@ -54,26 +54,21 @@ function PayoutsDemo() {
 
   return (
     <SellerStudioShell
-      title="Chi trả cho Seller"
-      description="Bản xem trước giao diện số dư và yêu cầu rút tiền. Chức năng thanh toán thật chưa được triển khai."
+      title="Chi trả"
+      description="Theo dõi số dư và lịch sử chi trả."
     >
-      <div role="note" className="mb-5 flex items-start gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.06] p-4 text-sm leading-6 text-cyan-50">
-        <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-cyan-200/30 text-xs font-bold text-cyan-100">i</span>
-        <p><strong className="font-semibold text-white">Dữ liệu demo.</strong> Số dư, tài khoản nhận và lịch sử bên dưới chỉ là mẫu trên giao diện. Yêu cầu không được lưu vào database và không chuyển tiền.</p>
-      </div>
-
       <div className="grid gap-3 sm:grid-cols-3">
-        <Metric label="Số dư khả dụng · demo" value={formatVnd(available)} tone="bright" />
-        <Metric label="Đang chờ xử lý · demo" value={formatVnd(pending)} />
-        <Metric label="Đã chi trả · demo" value={formatVnd(4_200_000)} />
+        <Metric label="Khả dụng · mẫu" value={formatVnd(available)} tone="bright" />
+        <Metric label="Đang chờ · mẫu" value={formatVnd(pending)} />
+        <Metric label="Đã chi trả · mẫu" value={formatVnd(4_200_000)} />
       </div>
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,.9fr)]">
         <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#121215]">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 p-4 sm:p-5">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8E8E93]">LỊCH SỬ MINH HỌA</p>
-              <h2 className="mt-1 font-serif text-xl font-semibold sm:text-2xl">Yêu cầu chi trả</h2>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8E8E93]">MẪU</p>
+              <h2 className="mt-1 font-serif text-xl font-semibold sm:text-2xl">Lịch sử chi trả</h2>
             </div>
             <span className="shrink-0 rounded-full border border-white/10 px-2.5 py-1 text-[10px] text-[#A1A1AA]">{requests.length} mẫu</span>
           </div>
@@ -95,8 +90,8 @@ function PayoutsDemo() {
         <div className="space-y-4">
           <form onSubmit={createDemoRequest} className="rounded-2xl border border-white/10 bg-[#121215] p-4 sm:p-5">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D4A373]">THAO TÁC MÔ PHỎNG</p>
-              <h2 className="mt-1 font-serif text-xl font-semibold sm:text-2xl">Tạo yêu cầu rút</h2>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D4A373]">MẪU</p>
+              <h2 className="mt-1 font-sans text-xl font-semibold tracking-tight sm:text-2xl">Yêu cầu rút tiền</h2>
             </div>
 
             <div className="mt-5 rounded-xl border border-white/10 bg-black/20 p-4">
@@ -124,9 +119,9 @@ function PayoutsDemo() {
               />
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-medium text-[#8E8E93]">₫</span>
             </div>
-            <p id="demo-payout-help" className="mt-2 text-xs leading-5 text-[#8E8E93]">Tối thiểu 100.000 ₫ · Khả dụng {formatVnd(available)}</p>
+            <p id="demo-payout-help" className="mt-2 text-xs leading-5 text-[#8E8E93]">Tối thiểu 100.000 ₫ · Còn {formatVnd(available)}</p>
             <button type="submit" disabled={available < 100_000} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#D4A373] px-5 text-sm font-semibold text-[#17120D] transition-colors hover:bg-[#E6C7A5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C7A5] disabled:cursor-not-allowed disabled:opacity-50">
-              Tạo yêu cầu demo
+              Tạo yêu cầu mẫu
             </button>
             {message && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-[#C4D7FF]">{message}</p>}
           </form>

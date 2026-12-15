@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DesignVault — Demo nền tối ánh sao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --bg:#08090d; --panel:#11141b; --panel-soft:rgba(18,21,29,.91); --line:rgba(190,205,255,.12); --ink:#f6f7fb; --muted:#a3abba; --blue:#8bc8f4; --gold:#d4a373; background:var(--bg); color:var(--ink); }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; background:var(--bg); color:var(--ink); }
+    button, a { font:inherit; }
+    a { color:inherit; text-decoration:none; }
+    .starfield { position:fixed; z-index:0; inset:0; overflow:hidden; pointer-events:none; opacity:.43; background-image:radial-gradient(1px 1px at 7% 18%,rgba(215,237,255,.7) 98%,transparent),radial-gradient(1px 1px at 17% 79%,rgba(182,216,255,.62) 98%,transparent),radial-gradient(1.3px 1.3px at 29% 43%,rgba(235,246,255,.8) 98%,transparent),radial-gradient(1px 1px at 43% 9%,rgba(180,213,255,.56) 98%,transparent),radial-gradient(1.2px 1.2px at 56% 69%,rgba(234,244,255,.7) 98%,transparent),radial-gradient(1px 1px at 68% 28%,rgba(176,210,255,.62) 98%,transparent),radial-gradient(1.3px 1.3px at 79% 88%,rgba(236,246,255,.76) 98%,transparent),radial-gradient(1px 1px at 92% 51%,rgba(185,221,255,.64) 98%,transparent),radial-gradient(1px 1px at 96% 11%,rgba(255,255,255,.62) 98%,transparent),radial-gradient(1px 1px at 37% 92%,rgba(215,237,255,.56) 98%,transparent); background-size:100% 100%; transition:opacity .35s ease; }
+    .starfield::before { content:""; position:absolute; inset:-25%; background:radial-gradient(ellipse at 13% 18%,rgba(67,108,171,.13),transparent 38%),radial-gradient(ellipse at 85% 78%,rgba(94,82,160,.10),transparent 42%); animation:nebula-drift 36s ease-in-out infinite alternate; }
+    .twinkle { position:absolute; width:3px; height:3px; border-radius:50%; background:#d9edff; box-shadow:0 0 9px 2px rgba(141,194,255,.38); animation:twinkle 6s ease-in-out infinite; }
+    .twinkle.one { top:18%; left:24%; }.twinkle.two { top:66%; left:72%; width:2px;height:2px;animation-delay:-2.5s; }.twinkle.three { top:37%;left:91%;width:2px;height:2px;animation-delay:-4s; }
+    body.no-stars .starfield { opacity:0; }
+    @keyframes twinkle { 0%,100%{opacity:.18;transform:scale(.7)} 50%{opacity:.62;transform:scale(1.2)} }
+    @keyframes nebula-drift { to { transform:translate3d(2%,1%,0) scale(1.04); } }
+    .page-wrap { position:relative; z-index:1; min-height:100vh; }
+    .demo-bar { min-height:43px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px clamp(14px,4vw,56px); border-bottom:1px solid rgba(255,255,255,.06); background:rgba(7,8,12,.92); color:#9da8bb; font-size:10px; letter-spacing:.09em; }
+    .demo-bar strong { color:#8bc8f4; font-size:9px; letter-spacing:.16em; }
+    .demo-actions { display:flex; align-items:center; gap:8px; }
+    .demo-actions button { min-height:29px; padding:0 10px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.035); color:#dfe8f8; font-size:10px; cursor:pointer; }
+    .demo-actions button:hover { border-color:rgba(139,200,244,.45); }
+    .site-header { position:sticky; top:0; z-index:4; border-bottom:1px solid var(--line); background:rgba(8,9,13,.88); backdrop-filter:blur(18px); }
+    .brand-row { width:min(100%,1320px); min-height:68px; display:flex; align-items:center; gap:22px; margin:auto; padding:0 22px; }
+    .logo { flex:none; color:#f5f8ff; font-family:"Playfair Display",Georgia,serif; font-size:17px; font-weight:700; letter-spacing:.15em; text-shadow:0 0 16px rgba(120,175,255,.24); }
+    .search { width:min(390px,35vw); min-height:38px; display:flex; align-items:center; gap:9px; margin-left:12px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.035); color:#8f9aaf; font-size:11px; }
+    .utilities { display:flex; align-items:center; gap:15px; margin-left:auto; color:#c5ccda; font-size:12px; }
+    .avatar { width:30px;height:30px;display:grid;place-items:center;border:1px solid rgba(139,200,244,.35);border-radius:50%;background:linear-gradient(145deg,#374d71,#172134);color:#e9f4ff;font-size:10px;font-weight:700; }
+    .category-bar { width:min(100%,1320px);min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:auto;padding:0 22px;color:#d4d9e4;font-size:11px; }
+    .category-bar a { padding:13px 4px; color:#d1d8e7; }.category-bar a:hover,.category-bar .active { color:#f0d2b2; }
+    .category-bar .free { color:#e5c39f; }
+    .content { width:min(calc(100% - 40px),1120px); margin:auto; padding:46px 0 76px; }
+    .eyebrow { margin:0 0 12px; color:#87c8ed; font-size:9px; font-weight:750; letter-spacing:.19em; }
+    h1,h2,h3,p { margin-top:0; }
+    h1,h2 { font-family:"Playfair Display",Georgia,serif; text-wrap:balance; }
+    h1 { margin-bottom:0; font-size:clamp(35px,5.4vw,64px);font-weight:500;letter-spacing:-.045em;line-height:1.06; }
+    h2 { margin-bottom:0;font-size:clamp(26px,3.2vw,38px);font-weight:550;letter-spacing:-.035em;line-height:1.12; }
+    .muted { color:var(--muted);font-size:13px;line-height:1.7; }
+    .hero { display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);align-items:center;gap:42px; }
+    .hero-copy .muted { max-width:490px;margin:18px 0 0; }
+    .button-row { display:flex;flex-wrap:wrap;gap:10px;margin-top:24px; }
+    .button { min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;border:1px solid rgba(212,163,115,.45);border-radius:999px;background:linear-gradient(110deg,rgba(212,163,115,.16),rgba(212,163,115,.06));color:#f0d2b2;font-size:11px;font-weight:650; }
+    .button.secondary { border-color:var(--line);background:rgba(255,255,255,.035);color:#e6ebf4; }
+    .feature-art { min-height:315px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(176,199,255,.19);border-radius:22px;background:radial-gradient(ellipse at 48% 22%,rgba(85,157,225,.3),transparent 34%),linear-gradient(145deg,#212a3a,#10141d 62%,#25213a);box-shadow:0 26px 80px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.12); }
+    .feature-art::before { content:"";position:absolute;inset:12%;border:1px solid rgba(211,233,255,.13);border-radius:18px;transform:rotate(-8deg); }
+    .feature-art::after { content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bbdffc,#5a87c6 45%,#273a62 74%);box-shadow:0 35px 65px rgba(0,0,0,.45),0 0 65px rgba(97,169,244,.22); }
+    .art-label { position:absolute;z-index:1;right:20px;bottom:18px;color:#dbe8ff;font-size:9px;letter-spacing:.16em; }
+    .section-head { display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:20px; }
+    .section-head .muted { max-width:420px;margin:0; }
+    .card-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px; }
+    .card { min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel-soft);box-shadow:0 20px 60px rgba(0,0,0,.12); }
+    .product-art { height:142px;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(146,184,255,.35),transparent 32%),linear-gradient(130deg,#252536,#111720 55%,#302744); }
+    .product-art::after { content:"";width:60px;height:60px;border:1px solid rgba(225,237,255,.45);border-radius:17px;transform:rotate(15deg);box-shadow:0 0 35px rgba(112,168,255,.2); }
+    .product-art.warm { background:radial-gradient(circle at 52% 35%,rgba(232,183,133,.36),transparent 33%),linear-gradient(130deg,#352c2c,#171619 60%,#29213a); }
+    .card-body { padding:15px; }
+    .tag { color:#95cce9;font-size:9px;font-weight:700;letter-spacing:.14em; }
+    .card h3 { margin:7px 0 5px;font-size:14px;font-weight:650;line-height:1.4; }
+    .price { color:#edd1b2;font-size:12px;font-weight:700; }
+    .toolbar { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px; }
+    .chip { padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);color:#bdc7d9;font-size:10px; }
+    .chip.selected { border-color:rgba(139,200,244,.4);background:rgba(139,200,244,.08);color:#d5efff; }
+    .product-layout { display:grid;grid-template-columns:minmax(0,1.12fr) minmax(270px,.88fr);gap:32px;align-items:start; }
+    .product-cover { min-height:370px;border:1px solid var(--line);border-radius:20px;background:radial-gradient(ellipse at 49% 32%,rgba(120,173,238,.38),transparent 33%),linear-gradient(145deg,#273247,#121620 62%,#292235);box-shadow:inset 0 1px rgba(255,255,255,.11); }
+    .detail-card { padding:23px;border:1px solid var(--line);border-radius:18px;background:var(--panel-soft); }
+    .detail-card .muted { margin:13px 0 18px; }
+    .detail-card .button { width:100%;margin-top:18px; }
+    .detail-meta { display:grid;gap:11px;padding-top:15px;border-top:1px solid var(--line);color:#aab3c2;font-size:11px; }
+    .profile-hero { display:flex;align-items:center;gap:18px;padding:24px;border:1px solid var(--line);border-radius:19px;background:var(--panel-soft); }
+    .avatar.large { width:62px;height:62px;font-family:"Playfair Display",Georgia,serif;font-size:21px; }
+    .badge { display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:6px 9px;border:1px solid rgba(139,200,244,.25);border-radius:999px;background:rgba(139,200,244,.08);color:#bfe7ff;font-size:9px;font-weight:700; }
+    .profile-grid { display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px; }
+    .panel { padding:20px;border:1px solid var(--line);border-radius:17px;background:var(--panel-soft); }
+    .panel h3 { margin:0 0 14px;font-size:13px;font-weight:700; }
+    .row { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(190,205,255,.08);color:#abb4c4;font-size:11px; }
+    .row strong { color:#eff3fb;font-size:12px; }
+    .seller-stats { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px; }
+    .stat { padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--panel-soft); }
+    .stat span { color:var(--muted);font-size:10px; }.stat strong { display:block;margin-top:10px;font-family:"Playfair Display",Georgia,serif;font-size:26px;font-weight:600; }
+    .table { width:100%;margin-top:16px;border:1px solid var(--line);border-radius:16px;border-spacing:0;overflow:hidden;background:var(--panel-soft);font-size:11px; }
+    .table th,.table td { padding:13px 15px;border-bottom:1px solid rgba(190,205,255,.08);text-align:left; }
+    .table th { color:#929eb1;font-size:9px;letter-spacing:.1em; }.table td { color:#e2e7f0; }.table tr:last-child td { border-bottom:0; }
+    .site-footer { margin-top:35px;padding-top:20px;border-top:1px solid rgba(190,205,255,.09);color:#8590a2;font-size:10px; }
+    .view { display:none; }.view.active { display:block;animation:enter .25s ease both; }
+    @keyframes enter { from { opacity:0;transform:translateY(5px) } to { opacity:1;transform:none } }
+    @media(max-width:760px) {
+      .demo-bar { align-items:flex-start;flex-direction:column;gap:6px; }.demo-actions { width:100%;justify-content:space-between; }
+      .brand-row { min-height:60px;gap:10px;padding:0 14px; }.logo { font-size:14px;letter-spacing:.11em; }.search { display:none; }.utilities { gap:12px;font-size:11px; }
+      .category-bar { justify-content:flex-start;overflow-x:auto;padding:0 14px;scrollbar-width:none; }.category-bar::-webkit-scrollbar { display:none; }.category-bar a { flex:none;white-space:nowrap;padding:12px 7px; }
+      .content { width:calc(100% - 28px);padding:31px 0 54px; }.hero,.product-layout,.profile-grid { grid-template-columns:1fr;gap:20px; }.hero { gap:26px; }.feature-art { min-height:230px; }.section-head { align-items:flex-start;flex-direction:column; }.card-grid { grid-template-columns:1fr; }.product-cover { min-height:260px; }.seller-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.profile-hero { padding:18px; }
+      .table { display:block;overflow-x:auto;white-space:nowrap; }.table th,.table td { padding:11px 12px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"><i class="twinkle one"></i><i class="twinkle two"></i><i class="twinkle three"></i></div>
+  <div class="page-wrap">
+    <div class="demo-bar"><strong>BẢN DEMO · ÁNH SAO TRÊN TOÀN BỘ NỀN TỐI</strong><div class="demo-actions"><span>Chưa áp dụng vào website</span><button id="stars-toggle" type="button" aria-pressed="true">Tắt ánh sao</button></div></div>
+    <header class="site-header">
+      <div class="brand-row"><a class="logo" href="#home">DESIGNVAULT</a><div class="search">⌕ <span>Tìm kiếm tài nguyên...</span></div><div class="utilities"><span>♡</span><span>♧</span><span class="avatar">VH</span></div></div>
+      <nav class="category-bar" aria-label="Trang demo">
+        <a href="#home" data-tab="home" class="active">Trang chủ</a><a href="#explore" data-tab="explore">Khám phá</a><a href="#product" data-tab="product">Chi tiết tài nguyên</a><a href="#account" data-tab="account">Tài khoản</a><a href="#seller" data-tab="seller">Seller Studio</a><a href="#articles" data-tab="articles" class="free">Bài viết</a>
+      </nav>
+    </header>
+    <main class="content">
+      <section class="view active" id="home" aria-labelledby="home-title">
+        <div class="hero"><div class="hero-copy"><p class="eyebrow">KHO TÀI NGUYÊN THIẾT KẾ</p><h1 id="home-title">Tạo nên điều<br>khác biệt.</h1><p class="muted">Tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn. Ánh sao chỉ làm nền sâu hơn, không che nội dung.</p><div class="button-row"><a href="#explore" class="button" data-tab="explore">Khám phá tài nguyên <span>↗</span></a><a href="#articles" class="button secondary" data-tab="articles">Đọc bài viết</a></div></div><div class="feature-art"><span class="art-label">SYSTEM UI KIT · 1200+ ICONS</span></div></div>
+        <section style="margin-top:48px"><div class="section-head"><div><p class="eyebrow">ĐƯỢC TUYỂN CHỌN</p><h2>Tài nguyên nổi bật</h2></div><p class="muted">Các bề mặt và thẻ vẫn giữ độ tương phản riêng, còn ánh sao nằm xuyên suốt phía sau toàn trang.</p></div><div class="card-grid"><article class="card"><div class="product-art"></div><div class="card-body"><span class="tag">ICON SYSTEM</span><h3>System UI Kit Pro</h3><span class="price">890.000 ₫</span></div></article><article class="card"><div class="product-art warm"></div><div class="card-body"><span class="tag">FONT & TYPOGRAPHY</span><h3>Editorial Serif Variable</h3><span class="price">1.290.000 ₫</span></div></article><article class="card"><div class="product-art"></div><div class="card-body"><span class="tag">MOCKUPS</span><h3>Studio Scene Collection</h3><span class="price">1.490.000 ₫</span></div></article></div></section>
+      </section>
+      <section class="view" id="explore" aria-labelledby="explore-title"><p class="eyebrow">DESIGNVAULT MARKETPLACE / KHÁM PHÁ</p><div class="section-head"><div><h1 id="explore-title">Tìm đúng tài nguyên.<br>Tạo nên điều khác biệt.</h1><p class="muted" style="margin:14px 0 0">Duyệt các bộ tài nguyên theo danh mục và nhu cầu.</p></div><a class="button secondary" href="#home" data-tab="home">Về trang chủ ↗</a></div><div class="toolbar"><span class="chip selected">Tất cả</span><span class="chip">Icon</span><span class="chip">Font</span><span class="chip">Mockup</span><span class="chip">Miễn phí</span></div><div class="card-grid"><article class="card"><div class="product-art"></div><div class="card-body"><span class="tag">ICON · 24 MỤC</span><h3>Pulse Line Icon Set</h3><span class="price">690.000 ₫</span></div></article><article class="card"><div class="product-art warm"></div><div class="card-body"><span class="tag">FONT · 18 MỤC</span><h3>Glyph Kinetic Typeface</h3><span class="price">890.000 ₫</span></div></article><article class="card"><div class="product-art"></div><div class="card-body"><span class="tag">MOCKUP · 12 MỤC</span><h3>Minimal Packaging Set</h3><span class="price">1.190.000 ₫</span></div></article></div></section>
+      <section class="view" id="product" aria-labelledby="product-title"><p class="eyebrow">TÀI NGUYÊN / ICON / CHI TIẾT</p><div class="product-layout"><div class="product-cover"></div><div class="detail-card"><p class="eyebrow">ICON SYSTEM</p><h1 id="product-title" style="font-size:clamp(31px,4vw,48px)">System UI Kit Pro</h1><p class="muted">Bộ biểu tượng vector và icon hệ thống cho giao diện web, ứng dụng và sản phẩm số.</p><div class="price">890.000 ₫</div><a href="#account" class="button" data-tab="account">Thêm vào giỏ <span>→</span></a><div class="detail-meta"><span>Định dạng · SVG, PNG</span><span>Giấy phép · Thương mại</span><span>Người bán · DesignVault Studio</span></div></div></div></section>
+      <section class="view" id="account" aria-labelledby="account-title"><p class="eyebrow">KHÔNG GIAN CỦA BẠN</p><div class="profile-hero"><div class="avatar large">VH</div><div><h1 id="account-title" style="font-size:clamp(30px,4vw,48px)">Xin chào, Việt Hoàng</h1><p class="muted" style="margin:7px 0 0">viethoang@example.com</p><span class="badge">● Thành viên</span></div></div><div class="profile-grid"><section class="panel"><h3>Thư viện cá nhân</h3><div class="row"><span>Đơn hàng</span><strong>03 ↗</strong></div><div class="row"><span>Thư viện tải xuống</span><strong>08 ↗</strong></div><div class="row"><span>Danh sách yêu thích</span><strong>12 ↗</strong></div></section><section class="panel"><h3>Thông tin tài khoản</h3><div class="row"><span>Gói hiện tại</span><strong>Miễn phí</strong></div><div class="row"><span>Lượt tải còn lại</span><strong>05</strong></div><div class="row"><span>Hồ sơ</span><strong>Chỉnh sửa ↗</strong></div></section></div></section>
+      <section class="view" id="seller" aria-labelledby="seller-title"><p class="eyebrow">SELLER STUDIO</p><div class="section-head"><div><h1 id="seller-title">Tổng quan cửa hàng.</h1><p class="muted" style="margin:12px 0 0">Theo dõi sản phẩm, đơn chờ và hiệu suất cửa hàng.</p></div><a class="button" href="#product" data-tab="product">＋ Sản phẩm mới</a></div><div class="seller-stats"><div class="stat"><span>Sản phẩm</span><strong>12</strong></div><div class="stat"><span>Đơn đang chờ</span><strong>03</strong></div><div class="stat"><span>Lượt tải</span><strong>248</strong></div><div class="stat"><span>Đã thanh toán</span><strong>06</strong></div></div><table class="table"><thead><tr><th>SẢN PHẨM</th><th>TRẠNG THÁI</th><th>LƯỢT TẢI</th></tr></thead><tbody><tr><td>System UI Kit Pro</td><td>Đã xuất bản</td><td>120</td></tr><tr><td>Studio Scene Collection</td><td>Đang chờ</td><td>—</td></tr><tr><td>Glyph Kinetic Typeface</td><td>Bản nháp</td><td>—</td></tr></tbody></table></section>
+      <section class="view" id="articles" aria-labelledby="articles-title"><p class="eyebrow">TÀI NGUYÊN / BÀI VIẾT</p><div class="section-head"><div><h1 id="articles-title">Góc sáng tạo.</h1><p class="muted" style="margin:12px 0 0">Hướng dẫn chọn và sử dụng tài nguyên thiết kế.</p></div></div><div class="card-grid"><article class="card"><div class="product-art warm"></div><div class="card-body"><span class="tag">HƯỚNG DẪN · 6 PHÚT</span><h3>Chọn bộ icon cho sản phẩm số</h3><p class="muted">Một quy trình ngắn để giữ giao diện nhất quán.</p></div></article><article class="card"><div class="product-art"></div><div class="card-body"><span class="tag">TYPOGRAPHY · 4 PHÚT</span><h3>Kết hợp font cho hệ thống thương hiệu</h3><p class="muted">Cân bằng sắc thái và khả năng đọc.</p></div></article><article class="card"><div class="product-art warm"></div><div class="card-body"><span class="tag">MOCKUP · 5 PHÚT</span><h3>Trình bày thiết kế với mockup</h3><p class="muted">Chọn góc nhìn phù hợp cho portfolio.</p></div></article></div></section>
+      <footer class="site-footer">DEMO GIAO DIỆN · Dữ liệu minh họa · Hiệu ứng chỉ dùng cho nền tối</footer>
+    </main>
+  </div>
+  <script>
+    const views = Array.from(document.querySelectorAll(".view"));
+    const tabs = Array.from(document.querySelectorAll("[data-tab]"));
+    function showView(name) {
+      const selected = document.getElementById(name) ? name : "home";
+      views.forEach((view) => view.classList.toggle("active", view.id === selected));
+      document.querySelectorAll(".category-bar [data-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === selected));
+      if (location.hash !== "#" + selected) history.replaceState(null, "", "#" + selected);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    tabs.forEach((tab) => tab.addEventListener("click", (event) => { event.preventDefault(); showView(tab.dataset.tab); }));
+    window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+    document.getElementById("stars-toggle").addEventListener("click", (event) => {
+      const disabled = document.body.classList.toggle("no-stars");
+      event.currentTarget.setAttribute("aria-pressed", String(!disabled));
+      event.currentTarget.textContent = disabled ? "Bật ánh sao" : "Tắt ánh sao";
+    });
+    showView(location.hash.slice(1) || "home");
+  </script>
+</body>
+</html>

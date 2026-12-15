@@ -62,27 +62,41 @@ function NewProduct() {
     }
   }
 
-  return <SellerStudioShell title="Tạo sản phẩm" description="Sản phẩm mới được lưu ở trạng thái bản nháp. Thêm ảnh preview và tệp nguồn trước khi gửi Admin duyệt.">
+  return <SellerStudioShell title="Sản phẩm mới" description="Bản nháp cần ảnh xem trước và tệp nguồn trước khi gửi duyệt.">
     {categories.length === 0 && !loadingCategories && <p role="alert" className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm text-amber-100">Chưa có danh mục hoạt động. Hãy nhờ Admin tạo hoặc bật danh mục trước.</p>}
-    <form onSubmit={submit} className="space-y-5 rounded-2xl border border-white/10 bg-[#121215] p-5 sm:p-7">
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-[#121215] p-4 sm:space-y-5 sm:p-6">
+      <div className="mb-2 border-b border-white/10 pb-4">
+        <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#55cfc2]">BƯỚC 1 · NỘI DUNG</p>
+        <p className="mt-1 text-xs leading-5 text-[#8E8E93]">Bắt đầu bằng tên, mô tả và danh mục. Bạn có thể bổ sung thông tin chi tiết sau.</p>
+      </div>
       <label className="block text-sm">Tên sản phẩm<input required minLength={2} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} className="field mt-2" /></label>
       <label className="block text-sm">Mô tả<textarea required minLength={5} maxLength={20000} value={description} onChange={(event) => setDescription(event.target.value)} className="field mt-2 min-h-36" /></label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">Danh mục<select required disabled={loadingCategories || categories.length === 0} value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className="field mt-2"><option value="">Chọn danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-        <label className="block text-sm">Danh mục con / loại tài nguyên<input maxLength={100} value={subcategory} onChange={(event) => setSubcategory(event.target.value)} placeholder="Ví dụ: SVG Icons" className="field mt-2" /></label>
+      <label className="block max-w-xl text-sm">Danh mục<select required disabled={loadingCategories || categories.length === 0} value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className="field mt-2"><option value="">Chọn danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+
+      <details className="group border-t border-white/10 pt-3">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-white [&::-webkit-details-marker]:hidden">
+          <span><span className="block">Thông tin nâng cao</span><span className="mt-1 block text-xs font-normal text-[#8E8E93]">Danh mục con, thẻ, định dạng, phần mềm và giấy phép</span></span>
+          <span aria-hidden="true" className="shrink-0 text-[#55cfc2] transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">Danh mục con<input maxLength={100} value={subcategory} onChange={(event) => setSubcategory(event.target.value)} placeholder="Ví dụ: SVG Icons" className="field mt-2" /></label>
+          <label className="block text-sm">Thẻ<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="minimal, editorial, icon" className="field mt-2" /><span className="mt-1 block text-xs text-[#8E8E93]">Phân cách bằng dấu phẩy.</span></label>
+          <label className="block text-sm">Định dạng tệp<input value={formats} onChange={(event) => setFormats(event.target.value)} placeholder="ZIP, SVG, PNG" className="field mt-2" /></label>
+          <label className="block text-sm">Phần mềm tương thích<input value={software} onChange={(event) => setSoftware(event.target.value)} placeholder="Figma, Photoshop" className="field mt-2" /></label>
+          <label className="block text-sm sm:col-span-2">Giấy phép sử dụng<input maxLength={100} value={license} onChange={(event) => setLicense(event.target.value)} className="field mt-2" /></label>
+        </div>
+      </details>
+
+      <div className="border-t border-white/10 pt-4">
+        <p className="text-sm font-semibold">Giá & quyền truy cập</p>
+        <p className="mt-1 text-xs leading-5 text-[#8E8E93]">Bạn có thể cập nhật giá trước khi gửi sản phẩm cho Admin duyệt.</p>
+        <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={isFree} onChange={(event) => setIsFree(event.target.checked)} /> Sản phẩm miễn phí</label>
+        {!isFree && <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">Giá VND<input required type="number" min="0" step="1000" value={priceVnd} onChange={(event) => setPriceVnd(event.target.value)} className="field mt-2" /></label>
+          <label className="block text-sm">Giá USD<input required type="number" min="0" step="0.01" value={priceUsd} onChange={(event) => setPriceUsd(event.target.value)} className="field mt-2" /></label>
+          <p className="text-xs leading-5 text-amber-100 sm:col-span-2">Checkout hiện chỉ tạo đơn demo; chưa thu tiền thật.</p>
+        </div>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">Thẻ, cách nhau bằng dấu phẩy<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="minimal, editorial, icon" className="field mt-2" /></label>
-        <label className="block text-sm">Định dạng tệp<input value={formats} onChange={(event) => setFormats(event.target.value)} placeholder="ZIP, SVG, PNG" className="field mt-2" /></label>
-        <label className="block text-sm">Phần mềm tương thích<input value={software} onChange={(event) => setSoftware(event.target.value)} placeholder="Figma, Photoshop" className="field mt-2" /></label>
-        <label className="block text-sm">Giấy phép sử dụng<input maxLength={100} value={license} onChange={(event) => setLicense(event.target.value)} className="field mt-2" /></label>
-      </div>
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={isFree} onChange={(event) => setIsFree(event.target.checked)} /> Sản phẩm miễn phí</label>
-      {!isFree && <div className="grid gap-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 sm:grid-cols-2">
-        <label className="block text-sm">Giá VND<input required type="number" min="0" step="1000" value={priceVnd} onChange={(event) => setPriceVnd(event.target.value)} className="field mt-2" /></label>
-        <label className="block text-sm">Giá USD<input required type="number" min="0" step="0.01" value={priceUsd} onChange={(event) => setPriceUsd(event.target.value)} className="field mt-2" /></label>
-        <p className="text-xs leading-5 text-amber-100 sm:col-span-2">Giá chỉ lưu cùng sản phẩm. Cổng thanh toán chưa triển khai; checkout hiện chỉ tạo đơn chờ, không thu tiền tự động.</p>
-      </div>}
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       <button disabled={saving || loadingCategories || categories.length === 0} className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Đang lưu…' : 'Lưu bản nháp và thêm tệp'}</button>
     </form>

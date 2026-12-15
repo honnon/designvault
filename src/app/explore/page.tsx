@@ -146,14 +146,14 @@ function ExploreContent({ initialQuery, initialCategory, initialSubcategory, ini
 
   return (
     <SiteLayout>
-      <section className="site-container">
-        <div className="mb-6 flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-7 md:mb-10 md:flex-row md:items-end md:gap-6 md:pb-10">
+      <section className="site-container pt-6 sm:pt-8">
+        <div className="mb-8 flex flex-col justify-between gap-7 border-b border-white/[0.08] pb-8 md:mb-12 md:flex-row md:items-end md:gap-12 md:pb-12">
           <div>
-            <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#67D9E8]" aria-label="Đường dẫn trang">
+            <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.16em] leading-5 text-[#67D9E8]" aria-label="Đường dẫn trang">
               <span>DESIGNVAULT MARKETPLACE</span>{breadcrumb.map((part) => <span key={part} className="inline-flex items-center gap-2"><span className="text-white/20">/</span><span>{part}</span></span>)}
             </p>
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-[#A1A1AA]">Khám phá những bộ tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn.</p>
+            <h1 className="max-w-[900px] font-display text-balance text-3xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl md:text-6xl">Tìm đúng tài nguyên.<br className="hidden sm:block" /> Tạo nên điều khác biệt.</h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-[#A1A1AA] sm:mt-6 sm:text-lg sm:leading-8">Khám phá những bộ tài nguyên được tuyển chọn cho quy trình sáng tạo của bạn.</p>
           </div>
           <Link href="/" className="inline-flex min-h-11 items-center self-start rounded-full border border-white/10 px-4 text-sm text-[#C4C4CC] transition-colors hover:border-white/30 hover:text-white md:self-auto">Về trang chủ <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>

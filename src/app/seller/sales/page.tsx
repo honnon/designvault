@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import RequireSeller from '@/components/RequireSeller';
 import SellerStudioShell from '@/components/SellerStudioShell';
-import { UI_STRINGS } from '@/constants/ui-strings';
 
 type Sale = { id: string; orderId: string; productId: string; title: string; quantity: number; amountVnd: number; amountUsd: number; currency?: string; status: string; paymentStatus: string; createdAt: string };
 
@@ -24,21 +23,20 @@ function SalesContent() {
   const grossVnd = paid.reduce((sum, sale) => sum + sale.amountVnd, 0);
   const grossUsd = paid.reduce((sum, sale) => sum + sale.amountUsd, 0);
 
-  return <SellerStudioShell title="Đơn bán & doanh thu" description="Theo dõi các dòng sản phẩm trong đơn. Khách có thể tạo đơn chờ; trang này không xác nhận thanh toán và không thực hiện chuyển tiền.">
+  return <SellerStudioShell title="Đơn bán" description="Đơn hàng và doanh thu đã ghi nhận.">
     <div className="grid gap-3 sm:grid-cols-3">
-      <Metric label="Dòng đơn đã ghi nhận" value={sales.length} />
-      <Metric label="Đang chờ xử lý" value={pending.length} />
-      <Metric label="Tổng dòng đã thanh toán" value={paid.length} />
+      <Metric label="Sản phẩm trong đơn" value={sales.length} />
+      <Metric label="Đơn đang chờ" value={pending.length} />
+      <Metric label="Đã thanh toán" value={paid.length} />
     </div>
     <div className="mt-4 rounded-2xl border border-white/10 bg-[#121215] p-5">
-      <p className="text-xs uppercase tracking-wide text-[#8E8E93]">TỔNG GIÁ TRỊ DÒNG ĐƠN ĐÃ THANH TOÁN</p>
-      <p className="mt-2 font-serif text-3xl font-bold">{grossVnd.toLocaleString('vi-VN')} ₫ <span className="text-lg text-[#A1A1AA]">· ${grossUsd.toFixed(2)}</span></p>
-      <p className="mt-2 text-xs leading-5 text-[#8E8E93]">Đây là tổng tiền theo giá snapshot của sản phẩm, chưa trừ phí/chiết khấu ở cấp đơn. Không đồng nghĩa số tiền Seller đã nhận.</p>
+      <p className="text-xs font-medium text-[#8E8E93]">Tổng giá trị đã thanh toán</p>
+      <p className="mt-2 break-words font-serif text-2xl font-bold tabular-nums sm:text-3xl">{grossVnd.toLocaleString('vi-VN')} ₫ <span className="text-base text-[#A1A1AA] sm:text-lg">· ${grossUsd.toFixed(2)}</span></p>
+      <p className="mt-1 text-xs leading-5 text-[#8E8E93]">Theo giá sản phẩm, chưa trừ phí và chưa phải tiền đã nhận.</p>
     </div>
-    <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">{UI_STRINGS.payoutNotImplemented} Đối soát, phương thức nhận tiền và chuyển khoản sẽ làm ở giai đoạn sau.</p>
     {error && <p role="alert" className="mt-5 text-sm text-rose-300">{error}</p>}
     <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#121215]">
-      <div className="border-b border-white/10 p-5"><h2 className="font-serif text-2xl">Các dòng đơn hàng</h2></div>
+      <div className="border-b border-white/10 p-4 sm:p-5"><h2 className="font-serif text-xl sm:text-2xl">Chi tiết đơn</h2></div>
       {loading ? <p className="p-5 text-sm text-[#8E8E93]">Đang tải…</p> : sales.length ? <div className="divide-y divide-white/10">
         {sales.map((sale) => <article key={sale.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><p className="font-medium">{sale.title} <span className="text-[#A1A1AA]">× {sale.quantity}</span></p><p className="mt-1 text-xs text-[#8E8E93]">Đơn {sale.orderId} · {new Date(sale.createdAt).toLocaleString('vi-VN')}</p></div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AuthPageShell from '@/components/AuthPageShell';
 import AuthEyeIcon from '@/components/AuthEyeIcon';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 import motion from '@/components/AuthFormMotion.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, isLocalJsonAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
@@ -163,9 +164,7 @@ function UnifiedLoginPage() {
       <form onSubmit={submit} noValidate className={motion.form}>
         {googleAuthErrors[authError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleAuthErrors[authError ?? '']}</p>}
         {hasSupabaseAuthConfig && <>
-          <a href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/20 px-4 text-sm font-semibold text-white transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]">
-            <span aria-hidden="true" className="font-bold">G</span>Đăng nhập bằng Google
-          </a>
+          <GoogleSignInButton returnTo={destination} />
           <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc tiếp tục bằng email<span className="h-px flex-1 bg-white/10" /></div>
         </>}
         <div>
@@ -173,7 +172,11 @@ function UnifiedLoginPage() {
             id="login-email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             value={email}
             onChange={(event) => { setEmail(event.target.value); setError(''); setNotice(''); setCanResendConfirmation(Boolean(authError)); clearPendingConfirmation(); }}
@@ -181,7 +184,7 @@ function UnifiedLoginPage() {
             placeholder=" "
             aria-invalid={Boolean(emailError)}
             aria-describedby={`login-email-help${emailError ? ' login-email-error' : ''}`}
-            className="field"
+            className="field text-base"
           /><label htmlFor="login-email" className={motion.floatingLabel}>Email</label></div>
           <p id="login-email-help" className="mt-1.5 text-xs text-[#8E8E93]">Dùng email gắn với tài khoản của bạn.</p>
           {emailError && <p id="login-email-error" className="mt-1 text-sm text-rose-300">{emailError}</p>}
@@ -201,7 +204,7 @@ function UnifiedLoginPage() {
               placeholder=" "
               aria-invalid={Boolean(passwordError)}
               aria-describedby={passwordError ? 'login-password-error' : undefined}
-              className="field"
+              className="field pr-12 text-base"
             />
             <label htmlFor="login-password" className={motion.floatingLabel}>Mật khẩu</label>
             <button

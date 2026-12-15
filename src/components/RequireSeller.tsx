@@ -19,11 +19,9 @@ function SellerGate({ children }: { children: React.ReactNode }) {
     return (
       <SiteLayout>
         <section className="site-container">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#06B6D4]">SELLER STUDIO</p>
-          <h1 className="mt-3 font-serif text-4xl font-bold">Cần quyền seller</h1>
-          <p className="mt-4 max-w-xl text-[#A1A1AA]">
-            Tài khoản thành viên chưa có quyền đăng sản phẩm. Gửi yêu cầu seller bằng tài khoản hiện tại; admin sẽ duyệt trước khi mở công cụ xuất bản.
-          </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#06B6D4]">SELLER STUDIO</p>
+          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl">Cần quyền Seller</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#A1A1AA]">Gửi yêu cầu bằng tài khoản hiện tại. Admin sẽ duyệt trước khi bạn đăng sản phẩm.</p>
           <Link href="/seller/apply" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black">
             Đăng ký hoặc xem trạng thái
           </Link>

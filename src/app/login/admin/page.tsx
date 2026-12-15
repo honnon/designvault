@@ -73,6 +73,9 @@ function AdminLoginForm() {
       <p className="mb-5 text-xs leading-5 text-[#A1A1AA]">
         Tài khoản Admin phải tồn tại trong Supabase Auth và có vai trò <code>admin</code> trong hồ sơ. Các biến <code>DESIGNVAULT_ADMIN_*</code> chỉ dùng cho JSON store cục bộ.
       </p>
+      <p className="-mt-2 mb-5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-[#A1A1AA]">
+        Trên mỗi máy chạy local, cần tự cấu hình <code>.env.local</code> bằng cùng Supabase Project URL và Publishable Key (file này không đi theo Git). Mật khẩu phải là mật khẩu của Supabase Auth; nếu báo thiếu quyền, kiểm tra hồ sơ có role <code>admin</code>.
+      </p>
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { googleOAuthError, googleOAuthReturnToCookie, safeGoogleReturnTo } from '@/server/googleOAuth';
+import { googleOAuthError, googleOAuthReturnToCookie, safeGoogleReturnToForRole } from '@/server/googleOAuth';
 import { createSupabaseServerClient } from '@/server/supabase-server';
 import { isSupabaseConfigured } from '@/server/supabase-rest';
 
@@ -43,7 +43,10 @@ export async function GET(request: NextRequest) {
       return googleOAuthError(request.url, 'google_admin_not_allowed');
     }
 
-    const destination = safeGoogleReturnTo(request.cookies.get(googleOAuthReturnToCookie)?.value);
+    const destination = safeGoogleReturnToForRole(
+      request.cookies.get(googleOAuthReturnToCookie)?.value,
+      profile.role,
+    );
     const response = NextResponse.redirect(new URL(destination, request.url));
     response.cookies.set(googleOAuthReturnToCookie, '', { httpOnly: true, expires: new Date(0), path: '/' });
     return response;
