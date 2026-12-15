@@ -21,6 +21,6 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!rawProduct) notFound();
   const product = toPublicProduct(rawProduct);
   const related = (await listPublicRelatedProducts(rawProduct, 3)).map(toPublicProduct);
-  return <ProductDetailClient product={product} relatedProducts={related} />;
+  return <ProductDetailClient key={product.id} product={product} relatedProducts={related} />;
 }
 

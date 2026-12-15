@@ -82,7 +82,6 @@ export default function FeaturedAssets() {
                 <AssetCard
                   key={asset.id}
                   asset={asset}
-                  showPrice={false}
                   className="h-full"
                 />
               ))}

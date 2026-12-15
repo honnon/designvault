@@ -1,0 +1,45 @@
+.page { min-height: 100vh; position: relative; isolation: isolate; overflow: hidden; background: #05060a; color: #f5f8ff; }
+.content { position: relative; z-index: 1; }
+.header { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 max(24px,calc((100vw - 1280px)/2)); border-bottom: 1px solid rgba(173,207,255,.14); background: rgba(6,6,8,.86); backdrop-filter: blur(16px); }
+.logo { font-family: Georgia,serif; font-size: 21px; font-weight: 750; letter-spacing: .075em; text-shadow: 0 0 12px rgba(119,184,255,.8),0 0 30px rgba(59,130,246,.45); }
+.previewLabel { color: #9ccbe9; font-size: 11px; font-weight: 750; letter-spacing: .18em; }
+.nav { border-bottom: 1px solid rgba(157,196,244,.24); background: rgba(19,21,28,.86); box-shadow: 0 3px 14px rgba(75,152,255,.12); }
+.navInner { width: min(100% - 48px,1280px); min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto; }
+.nav button { min-height: 36px; padding: 0 24px; border: 1px solid transparent; border-radius: 99px; background: none; color: #b9c8e1; font-size: 13px; cursor: pointer; transition: background .2s,color .2s,border-color .2s; }
+.nav button:hover { color: #fff; background: rgba(173,207,255,.1); }
+.nav button.activeTab { border-color: rgba(152,206,255,.32); background: rgba(96,165,250,.18); color: #fff; box-shadow: 0 0 18px rgba(96,165,250,.13); }
+.scene { width: min(100% - 48px,1280px); min-height: 75vh; margin: auto; }
+.hero { max-width: 880px; padding: clamp(80px,12vw,150px) 0 85px; }
+.eyebrow { color: #82d6f2; font-size: 12px; font-weight: 760; letter-spacing: .2em; }
+.sparkle { margin-right: 8px; color: #d9c4a4; text-shadow: 0 0 16px #9cd6ff; }
+.hero h1 { margin: 20px 0 22px; font-family: Georgia,serif; font-size: clamp(46px,7vw,92px); font-weight: 700; line-height: 1.13; letter-spacing: -.055em; }
+.hero h1 span { color: #c5ddff; text-shadow: 0 0 40px rgba(103,170,255,.22); }
+.hero p { max-width: 540px; color: #c4cfe0; font-size: clamp(16px,2vw,19px); line-height: 1.75; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 35px; }
+.primaryButton, .secondaryButton { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 22px; border-radius: 999px; font-size: 13px; font-weight: 730; }
+.primaryButton { background: #e8f2ff; color: #101d32; box-shadow: 0 8px 28px rgba(110,168,255,.2); }
+.secondaryButton { border: 1px solid rgba(203,224,255,.36); background: rgba(14,27,50,.42); color: #f2f6ff; }
+.cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; padding: 0 0 100px; }
+.card, .product { position: relative; min-height: 180px; overflow: hidden; padding: 23px; border: 1px solid rgba(174,206,255,.16); border-radius: 20px; background: rgba(18,18,22,.9); box-shadow: 0 15px 40px rgba(0,0,0,.13); backdrop-filter: blur(14px); }
+.card::before { content: ''; position: absolute; top: 0; right: 20px; left: 20px; height: 1px; background: linear-gradient(90deg,transparent,rgba(173,217,255,.7),transparent); }
+.card > span, .product > span { color: #82d6f2; font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.card h2, .product h2 { margin: 20px 0 9px; font-size: 19px; font-weight: 650; line-height: 1.4; }
+.card p, .product p { margin: 0; color: #a8b6d0; font-size: 12px; line-height: 1.6; }
+.card b { position: absolute; right: 22px; bottom: 20px; color: #a4d8ff; }
+.filterMock { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 44px; padding: 20px; border: 1px solid rgba(174,206,255,.18); border-radius: 20px; background: rgba(18,18,22,.9); }
+.filterMock span { min-height: 44px; flex: 1; display: flex; align-items: center; padding: 0 16px; border: 1px solid rgba(174,206,255,.14); border-radius: 11px; background: rgba(7,12,24,.75); color: #b7c5db; font-size: 12px; }
+.filterMock span:first-child { flex: 2; }
+.product { min-height: 260px; }
+.productArt { height: 126px; display: grid; place-items: center; margin: -10px -10px 18px; border-radius: 12px; background: radial-gradient(circle at 50% 40%,rgba(129,181,255,.45),transparent 43%),linear-gradient(140deg,#213d6b,#111d38); color: #ecf7ff; font-family: Georgia,serif; font-size: 52px; text-shadow: 0 0 25px #8cd5ff; }
+.productArt[data-variant='1'] { background: radial-gradient(circle at 50% 40%,rgba(181,143,255,.36),transparent 44%),linear-gradient(140deg,#36305f,#151932); }
+.productArt[data-variant='2'] { background: radial-gradient(circle at 50% 40%,rgba(104,211,220,.36),transparent 44%),linear-gradient(140deg,#174a5b,#141c36); }
+.product h2 { margin: 9px 0; }
+.accountScene { min-height: 78vh; display: grid; place-items: center; }
+.authCard { width: min(100%,440px); padding: 35px; border: 1px solid rgba(182,205,255,.2); border-radius: 24px; background: rgba(18,18,22,.92); box-shadow: 0 28px 100px rgba(0,0,0,.25),0 0 50px rgba(73,116,206,.08); backdrop-filter: blur(16px); }
+.authCard h1 { margin: 13px 0 30px; font-family: Georgia,serif; font-size: 43px; }
+.mockField { min-height: 51px; display: flex; align-items: center; margin-bottom: 15px; padding: 0 16px; border: 1px solid rgba(183,205,245,.17); border-radius: 12px; background: rgba(4,8,19,.75); color: #96a4be; font-size: 14px; }
+.authCard .primaryButton { width: 100%; margin-top: 23px; }
+.authHint { margin: 22px 0 0; color: #98a9c4; font-size: 12px; text-align: center; }
+.footer { padding: 26px 24px; border-top: 1px solid rgba(173,207,255,.16); color: #9eadc7; font-size: 12px; text-align: center; }
+@media (max-width: 800px) { .cards { grid-template-columns: repeat(2,minmax(0,1fr)); } .hero { padding-top: 95px; } .previewLabel { letter-spacing: .08em; } }
+@media (max-width: 560px) { .header { min-height: 62px; padding: 0 18px; } .logo { font-size: 17px; } .previewLabel { max-width: 115px; font-size: 9px; text-align: right; } .navInner { width: calc(100% - 24px); gap: 2px; } .nav button { min-height: 40px; padding: 0 12px; font-size: 11px; } .scene { width: calc(100% - 36px); } .hero { padding: 86px 0 58px; } .hero h1 { font-size: clamp(43px,11vw,64px); } .cards { grid-template-columns: 1fr; gap: 12px; padding-bottom: 55px; } .card { min-height: 150px; } .filterMock { padding: 12px; } .filterMock span { flex-basis: 100%; } .product { min-height: 255px; } .authCard { padding: 26px; } }

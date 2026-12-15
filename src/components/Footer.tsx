@@ -23,7 +23,7 @@ export default function Footer() {
           <div>
             <h3 className="text-xs uppercase tracking-widest text-[#8E8E93] mb-4 font-semibold">SẢN PHẨM</h3>
             <ul className="space-y-3 flex flex-col">
-              {[['Khám phá', '/explore'], ['Danh mục', '/categories'], ['Bộ sưu tập', '/explore?sort=trending'], ['Mockups', '/categories/mockups'], ['Nâng cấp Pro', '/pricing']].map(([item, href]) => (
+              {[['Khám phá', '/explore'], ['Danh mục', '/categories'], ['Bộ sưu tập', '/explore?sort=trending'], ['Ảnh mockup', '/categories/mockups'], ['Nâng cấp Pro', '/pricing']].map(([item, href]) => (
                 <Link key={item} href={href} className="text-sm text-[#8E8E93]/70 hover:text-[#FAFAFA] transition-colors relative group w-fit">
                   {item}
                   <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#6366F1] transition-all duration-300 group-hover:w-full"></span>
@@ -35,7 +35,7 @@ export default function Footer() {
           <div>
             <h3 className="text-xs uppercase tracking-widest text-[#8E8E93] mb-4 font-semibold">TÀI NGUYÊN</h3>
             <ul className="space-y-3 flex flex-col">
-              {[['Tài liệu hướng dẫn', '/articles'], ['Blog', '/articles'], ['Changelog', '/articles'], ['Trạng thái hệ thống', '/articles']].map(([item, href]) => (
+              {[['Tài liệu hướng dẫn', '/articles'], ['Blog', '/articles'], ['Nhật ký cập nhật', '/articles'], ['Trạng thái hệ thống', '/articles']].map(([item, href]) => (
                 <Link key={item} href={href} className="text-sm text-[#8E8E93]/70 hover:text-[#FAFAFA] transition-colors relative group w-fit">
                   {item}
                   <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#6366F1] transition-all duration-300 group-hover:w-full"></span>

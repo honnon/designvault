@@ -1,0 +1,11 @@
+.sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; background: #05060a; pointer-events: none; }
+.nebula { position: absolute; inset: 0; background: radial-gradient(ellipse at 82% 18%,rgba(56,100,170,.085),transparent 23%),radial-gradient(ellipse at 25% 82%,rgba(51,89,157,.07),transparent 22%); }
+.constellations { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cluster { animation: cluster-glow 7s ease-in-out infinite alternate; }
+.twinkle { transform-box: fill-box; transform-origin: center; animation: star-twinkle 4s ease-in-out infinite; }
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg,transparent 60%,rgba(5,6,10,.16)); }
+:global([data-theme='light']) .sky:not(.preview) { display: none; }
+@keyframes cluster-glow { from { opacity: .58; } to { opacity: 1; } }
+@keyframes star-twinkle { 0%,100% { opacity: .3; transform: scale(.8); } 48% { opacity: 1; transform: scale(1.45); } }
+@media (max-width: 560px) { .constellations { width: 155%; max-width: none; transform: translateX(-18%); } }
+@media (prefers-reduced-motion: reduce) { .cluster, .twinkle { animation: none; } }

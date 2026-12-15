@@ -1,0 +1,40 @@
+/* Lucian UX/UI Prompt #401 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#401 */
+.button {
+  --google-bg: #131314;
+  --google-border: #8e918f;
+  --google-fg: #e3e3e3;
+  --google-shadow: rgba(0,0,0,.38);
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--google-border);
+  border-radius: 999px;
+  background: var(--google-bg);
+  color: var(--google-fg);
+  font: 500 14px/1.2 Arial, sans-serif;
+  letter-spacing: .15px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 transparent;
+  transition: width .5s cubic-bezier(.34,1.45,.64,1), transform .35s cubic-bezier(.34,1.45,.64,1), box-shadow .25s ease, background .2s ease;
+}
+.button:hover { transform: translateY(-1px); box-shadow: 0 1px 2px var(--google-shadow), 0 8px 18px -8px var(--google-shadow); }
+.button:active { transform: scale(.98); }
+.button:focus-visible { outline: 2px solid #6366f1; outline-offset: 3px; }
+.button[aria-disabled='true'] { cursor: wait; }
+.connecting { width: min(100%, 205px); margin-inline: auto; }
+.icon { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+.googleMark { width: 20px; height: 20px; }
+.spinner { width: 19px; height: 19px; border-radius: 50%; background: conic-gradient(#4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75%); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: google-spin .9s linear infinite; }
+@keyframes google-spin { to { transform: rotate(360deg); } }
+:global(html[data-theme='light']) .button { --google-bg: #fff; --google-border: #747775; --google-fg: #1f1f1f; --google-shadow: rgba(60,64,67,.28); }
+@media (prefers-reduced-motion: reduce) {
+  .button { transition-duration: .001ms; }
+  .spinner { animation-duration: .001ms; animation-iteration-count: 1; }
+}

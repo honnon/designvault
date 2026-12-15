@@ -3,11 +3,12 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import Header from '@/components/Header';
 import RequireAuth from '@/components/RequireAuth';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { UI_STRINGS } from '@/constants/ui-strings';
+import { createDemoOrder, saveDemoOrder } from '@/services/demoOrders';
 
 export default function CheckoutPage() {
   return (
@@ -22,8 +23,8 @@ function CheckoutContent() {
   const { cart, getTotals, clearCart } = useCart();
   const router = useRouter();
   const totals = getTotals('vnd');
+  const usdTotals = getTotals('usd');
 
-  const [method, setMethod] = useState('mock-card');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -91,26 +92,25 @@ function CheckoutContent() {
     setError('');
 
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          productIds: cart.flatMap(({ product, quantity }) => Array.from({ length: quantity }, () => product.id)),
-          paymentMethod: method,
-          couponCode: appliedCoupon?.code,
-        }),
+      const finalTotalUsd = appliedCoupon && totals.subtotal > 0
+        ? Math.round(usdTotals.subtotal * finalTotalNumber / totals.subtotal)
+        : usdTotals.subtotal;
+      const order = createDemoOrder({
+        user,
+        cart,
+        subtotalVnd: appliedCoupon?.subtotal ?? totals.subtotal,
+        subtotalUsd: usdTotals.subtotal,
+        totalVnd: finalTotalNumber,
+        totalUsd: finalTotalUsd,
+        couponCode: appliedCoupon?.code,
       });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error ?? 'Thanh toán thất bại.');
-        setLoading(false);
-        return;
+      if (!saveDemoOrder(order)) {
+        throw new Error('Trình duyệt không lưu được đơn demo. Hãy kiểm tra dung lượng lưu trữ rồi thử lại.');
       }
       clearCart();
-      router.replace(`/checkout/success?orderId=${data.order.id}`);
-    } catch {
-      setError('Không thể kết nối máy chủ. Giỏ hàng được giữ nguyên.');
+      router.replace(`/checkout/success?orderId=${encodeURIComponent(order.id)}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể tạo đơn demo. Giỏ hàng được giữ nguyên.');
       setLoading(false);
     }
   }
@@ -133,34 +133,30 @@ function CheckoutContent() {
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-5xl px-6 pb-24 pt-36">
-        <h1 className="font-serif text-5xl font-bold">Thanh toán</h1>
-        <p className="mt-3 text-sm text-amber-300">{UI_STRINGS.mockPaymentDevelopment}</p>
+        <h1 className="font-serif text-4xl font-bold sm:text-5xl">Xác nhận đơn hàng</h1>
         <form onSubmit={submit} className="mt-10 grid gap-8 lg:grid-cols-[1fr_0.8fr]">
           <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
-            <h2 className="text-xl font-semibold">Thông tin khách hàng</h2>
-            <input value={user?.name ?? ''} readOnly aria-label="Họ tên" className="field mt-5" />
-            <input value={user?.email ?? ''} readOnly aria-label="Email" className="field mt-4" />
-            <label className="mt-6 block text-sm text-[#8E8E93]">
-              Phương thức thanh toán
-              <select value={method} onChange={(e) => setMethod(e.target.value)} className="field mt-2">
-                <option value="mock-card">Mock Card (thành công)</option>
-                <option value="fail">Mock Failure (kiểm thử)</option>
-              </select>
-            </label>
+            <h2 className="text-xl font-semibold">Thông tin nhận đơn</h2>
+            <label className="mt-5 block text-xs text-[#8E8E93]" htmlFor="checkout-name">Họ tên</label>
+            <input id="checkout-name" value={user?.name ?? ''} readOnly className="field mt-2" />
+            <label className="mt-4 block text-xs text-[#8E8E93]" htmlFor="checkout-email">Email tài khoản</label>
+            <input id="checkout-email" value={user?.email ?? ''} readOnly className="field mt-2" />
             {error && <p className="mt-5 text-sm text-rose-400">{error}</p>}
-            <button disabled={loading} className="primary mt-8">
-              {loading ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
+            <button type="submit" disabled={loading} className="primary mt-8 min-h-12 w-full">
+              {loading ? 'Đang lưu đơn demo...' : 'Tạo đơn & tiếp tục mô phỏng'}
             </button>
           </div>
 
           <div className="rounded-2xl border border-[#232328] bg-[#121215] p-6">
             <h2 className="text-xl font-semibold">Tóm tắt đơn hàng</h2>
             {cart.map(({ product, quantity }) => (
-              <div key={product.id} className="mt-4 flex justify-between gap-4 text-sm">
-                <span>
-                  {product.title} × {quantity}
-                </span>
-                <span>{product.price.vnd}</span>
+              <div key={product.id} className="mt-4 flex gap-3 border-b border-[#232328] pb-4 text-sm last:border-0">
+                {product.thumbnail ? <Image src={product.thumbnail} alt="" width={80} height={64} className="h-16 w-20 shrink-0 rounded-lg bg-[#08080A] object-cover" /> : <span aria-hidden="true" className="h-16 w-20 shrink-0 rounded-lg bg-[#20212a]" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{product.title} × {quantity}</p>
+                  <p className="mt-1 text-xs text-[#8E8E93]">{product.formats.join(', ') || 'Tệp mẫu'} · {product.fileSize} · {product.license}</p>
+                </div>
+                <span className="shrink-0 text-right">{product.price.vnd}</span>
               </div>
             ))}
 

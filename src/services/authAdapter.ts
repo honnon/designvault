@@ -4,12 +4,24 @@ export interface AuthResult {
   ok: boolean;
   user?: User;
   error?: string;
+  message?: string;
+  needsEmailConfirmation?: boolean;
+  cooldownSeconds?: number;
+  code?: string;
 }
 
 async function readAuthResponse(response: Response): Promise<AuthResult> {
   const data = await response.json().catch(() => ({}));
+  if (response.status === 202 && data.needsEmailConfirmation === true) {
+    return { ok: true, needsEmailConfirmation: true, message: data.message };
+  }
   if (!response.ok) {
-    return { ok: false, error: typeof data.error === 'string' ? data.error : 'Không thể xác thực tài khoản.' };
+    return {
+      ok: false,
+      error: typeof data.error === 'string' ? data.error : 'Không thể xác thực tài khoản.',
+      cooldownSeconds: typeof data.cooldownSeconds === 'number' ? data.cooldownSeconds : undefined,
+      code: typeof data.code === 'string' ? data.code : undefined,
+    };
   }
   if (!isUser(data.user)) return { ok: false, error: 'Phản hồi tài khoản không hợp lệ.' };
   return { ok: true, user: data.user };
@@ -48,12 +60,12 @@ export const jsonMockAuthAdapter = {
     return readAuthResponse(response);
   },
 
-  async register(name: string, email: string, password: string): Promise<AuthResult> {
+  async register(name: string, email: string, password: string, returnTo = '/explore'): Promise<AuthResult> {
     const response = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, returnTo }),
     });
     return readAuthResponse(response);
   },

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Header from '@/components/Header';
+import SiteLayout from '@/components/SiteLayout';
 import type { Category, Product } from '@/types';
 
 export default function CategoryPage() {
@@ -51,13 +51,13 @@ export default function CategoryPage() {
   }, [slug]);
 
   return (
-    <main className="min-h-screen bg-[#08080A] text-white">
-      <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
+    <SiteLayout footer={false} flush currency="vnd" showCurrencyToggle={false}>
+      <main className="min-h-screen bg-[#08080A] text-white">
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-36">
         <Link href="/categories" className="text-xs uppercase tracking-widest text-[#8E8E93] hover:text-white">
           ← Tất cả danh mục
         </Link>
-        <p className="mt-6 text-xs uppercase tracking-widest text-[#06B6D4]">CATEGORY</p>
+        <p className="mt-6 text-xs uppercase tracking-widest text-[#06B6D4]">DANH MỤC</p>
         <h1 className="mt-3 font-serif text-5xl font-bold">{category?.name ?? (loading ? 'Đang tải...' : 'Danh mục')}</h1>
 
         {loading ? (
@@ -90,6 +90,7 @@ export default function CategoryPage() {
           </div>
         )}
       </section>
-    </main>
+      </main>
+    </SiteLayout>
   );
 }

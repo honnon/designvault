@@ -10,10 +10,12 @@
     "db:setup": "node scripts/database.mjs setup",
     "db:seed": "node scripts/database.mjs seed",
     "db:verify": "node scripts/database.mjs verify",
-    "smoke:http": "node --experimental-strip-types scripts/http-smoke-check.ts"
+    "db:types": "node scripts/generate-db-types.mjs",
+    "smoke:http": "node --experimental-strip-types scripts/http-smoke-check.ts",
+    "smoke:auth-email": "node scripts/auth-email-local-smoke.mjs",
+    "smoke:google-oauth": "node --experimental-strip-types scripts/google-oauth-redirect-smoke.mjs"
   },
   "dependencies": {
-    "@supabase/server": "^1.10.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^13.3.0",

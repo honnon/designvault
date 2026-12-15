@@ -16,6 +16,8 @@
 /.data/
 /.data-playwright
 /.playwright-results-*/
+/supabase/.temp/
+/supabase/.branches/
 
 # next.js
 /.next/

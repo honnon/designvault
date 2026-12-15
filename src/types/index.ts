@@ -40,6 +40,7 @@ export interface Product {
   tagline: string;
   description: string;
   category: AssetCategory;
+  categoryId?: string;
   categoryTag?: string;
   subcategory?: string;
   creator: ProductCreator;
@@ -97,6 +98,16 @@ export interface OrderItem {
   sellerId?: string;
 }
 
+export interface PaymentSummary {
+  id: string;
+  provider: string;
+  amountVnd?: number;
+  amountUsd?: number;
+  currency: 'vnd' | 'usd';
+  status: 'pending' | 'succeeded' | 'failed' | 'refunded';
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   userId: string;
@@ -107,8 +118,8 @@ export interface Order {
   totalUsd: number;
   currency: 'vnd' | 'usd';
   paymentMethod: string;
-  status: 'completed' | 'pending' | 'failed';
-  paymentStatus?: 'paid' | 'pending' | 'failed';
+  status: 'completed' | 'pending' | 'failed' | 'cancelled' | 'refunded';
+  paymentStatus?: 'paid' | 'pending' | 'failed' | 'refunded';
   subtotalVnd?: number;
   subtotalUsd?: number;
   discountVnd?: number;
@@ -116,6 +127,7 @@ export interface Order {
   couponCode?: string;
   type?: 'cart' | 'membership';
   planId?: string;
+  payments?: PaymentSummary[];
   createdAt: string;
 }
 
@@ -182,6 +194,7 @@ export interface MembershipPlan {
   name: string;
   priceVnd: number;
   priceUsd: number;
+  billingInterval?: 'month' | 'year' | 'lifetime';
   downloadLimit: number;
   description: string;
   active: boolean;

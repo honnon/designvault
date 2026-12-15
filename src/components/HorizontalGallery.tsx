@@ -37,9 +37,9 @@ export default function HorizontalGallery() {
 
   // Assuming ecosystemModules has 6 items
   const modules = ecosystemModules || Array(6).fill({
-    title: 'Module Title',
-    stats: '100+ Assets',
-    description: 'Description goes here...',
+    title: 'Tên bộ sưu tập',
+    stats: 'Hơn 100 tài nguyên',
+    description: 'Mô tả bộ sưu tập sẽ hiển thị tại đây.',
     icon: '✨',
     image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80'
   });

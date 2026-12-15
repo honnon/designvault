@@ -9,10 +9,10 @@ export default function FontTester() {
   const [isDarkMode, setIsDarkMode] = useState(true);
 
   const weights = [
-    { label: 'Regular', value: '400' },
-    { label: 'Medium', value: '500' },
-    { label: 'Bold', value: '700' },
-    { label: 'Black', value: '900' },
+    { label: 'Thường', value: '400' },
+    { label: 'Trung bình', value: '500' },
+    { label: 'Đậm', value: '700' },
+    { label: 'Siêu đậm', value: '900' },
   ];
 
   return (

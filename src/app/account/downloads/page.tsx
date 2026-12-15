@@ -7,9 +7,19 @@ import RequireAuth from '@/components/RequireAuth';
 import type { Product } from '@/types';
 import { UI_STRINGS } from '@/constants/ui-strings';
 
+type DownloadHistoryItem = { productId: string; downloadedAt: string };
+
+function getLatestDownloadByProduct(history: DownloadHistoryItem[]) {
+  return history.reduce<Record<string, string>>((latest, item) => {
+    if (!latest[item.productId]) latest[item.productId] = item.downloadedAt;
+    return latest;
+  }, {});
+}
+
 function DownloadsContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [quota, setQuota] = useState<{ downloadLimit: number; downloadsUsed: number }>();
+  const [lastDownloaded, setLastDownloaded] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -19,6 +29,7 @@ function DownloadsContent() {
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then(async (data) => {
         setQuota(data.quota);
+        setLastDownloaded(getLatestDownloadByProduct(data.downloadHistory ?? []));
         const owned = await Promise.all(
           (data.entitlements ?? []).map((item: { productId: string }) =>
             fetch(`/api/products/${item.productId}`).then((response) => (response.ok ? response.json() : null))
@@ -66,6 +77,7 @@ function DownloadsContent() {
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.quota) setQuota(data.quota);
+          if (data?.downloadHistory) setLastDownloaded(getLatestDownloadByProduct(data.downloadHistory));
         })
         .catch(() => undefined);
     } catch {
@@ -128,6 +140,9 @@ function DownloadsContent() {
                     </div>
                   </div>
                   <p className="mt-1 text-xs text-[#06B6D4]">{UI_STRINGS.protectedDownload}</p>
+                  {lastDownloaded[product.id] && (
+                    <p className="mt-1 text-xs text-[#8E8E93]">Tải gần nhất: {new Date(lastDownloaded[product.id]).toLocaleString('vi-VN')}</p>
+                  )}
                 </div>
                 <button
                   onClick={() => download(product.id)}

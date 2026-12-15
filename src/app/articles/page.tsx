@@ -26,8 +26,8 @@ export default function ArticlesPage() {
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-36">
-        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">EDITORIAL</p>
-        <h1 className="mt-3 font-serif text-5xl font-bold">Stories for makers</h1>
+        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">GÓC SÁNG TẠO</p>
+        <h1 className="mt-3 font-serif text-5xl font-bold">Câu chuyện dành cho nhà sáng tạo</h1>
 
         {loading ? (
           <p className="mt-12 text-[#8E8E93]">Đang tải danh sách bài viết...</p>

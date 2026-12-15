@@ -15,6 +15,22 @@ major_version = 17
 enabled = true
 sql_paths = ["./seed.sql"]
 
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m"
+
+[auth.email.template.confirmation]
+subject = "Xác nhận tài khoản DesignVault"
+content_path = "./supabase/templates/confirm-signup.html"
+
+[auth.email.template.recovery]
+subject = "Đặt lại mật khẩu DesignVault"
+content_path = "./supabase/templates/reset-password.html"
+
 [storage]
 enabled = true
 file_size_limit = "500MiB"

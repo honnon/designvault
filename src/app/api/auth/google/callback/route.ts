@@ -1,64 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { setSession } from '@/server/auth';
-import { clearGoogleOAuthCookies, googleLoginError, googleOAuthCookies, safeGoogleReturnTo } from '@/server/googleOAuth';
-import { createSupabaseAuthClient } from '@/server/supabase-auth';
+import { googleOAuthError, googleOAuthReturnToCookie, safeGoogleReturnToForRole } from '@/server/googleOAuth';
+import { createSupabaseServerClient } from '@/server/supabase-server';
 import { isSupabaseConfigured } from '@/server/supabase-rest';
-import { store } from '@/server/store';
 
 export async function GET(request: NextRequest) {
-  if (!isSupabaseConfigured()) return googleLoginError(request.url, 'supabase_not_configured');
+  if (!isSupabaseConfigured()) return googleOAuthError(request.url, 'google_supabase_not_configured');
 
-  const query = request.nextUrl.searchParams;
-  const code = query.get('code');
-  if (query.get('error')) return googleLoginError(request.url, 'google_login_failed');
-  if (!code) return googleLoginError(request.url, 'google_login_failed');
+  const code = request.nextUrl.searchParams.get('code');
+  if (!code || request.nextUrl.searchParams.has('error')) return googleOAuthError(request.url, 'google_login_failed');
 
-  const supabase = await createSupabaseAuthClient();
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) {
-    console.error('Supabase Google sign-in code exchange failed:', exchangeError.message);
-    return googleLoginError(request.url, 'google_login_failed');
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) {
+      console.error('Supabase Google OAuth code exchange failed:', exchangeError.message);
+      return googleOAuthError(request.url, 'google_login_failed');
+    }
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user?.email || !user.email_confirmed_at) {
+      await supabase.auth.signOut();
+      return googleOAuthError(request.url, 'google_email_unverified');
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role,is_locked')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      console.error('Google OAuth profile lookup failed:', profileError?.message ?? 'Profile not found.');
+      await supabase.auth.signOut();
+      return googleOAuthError(request.url, 'google_profile_missing');
+    }
+    if (profile.is_locked) {
+      await supabase.auth.signOut();
+      return googleOAuthError(request.url, 'google_account_locked');
+    }
+    if (profile.role === 'admin') {
+      await supabase.auth.signOut();
+      return googleOAuthError(request.url, 'google_admin_not_allowed');
+    }
+
+    const destination = safeGoogleReturnToForRole(
+      request.cookies.get(googleOAuthReturnToCookie)?.value,
+      profile.role,
+    );
+    const response = NextResponse.redirect(new URL(destination, request.url));
+    response.cookies.set(googleOAuthReturnToCookie, '', { httpOnly: true, expires: new Date(0), path: '/' });
+    return response;
+  } catch (error) {
+    console.error('Supabase Google OAuth callback failed:', error instanceof Error ? error.message : 'Unknown error.');
+    return googleOAuthError(request.url, 'google_login_failed');
   }
-
-  const { data: { user: supabaseUser }, error: userError } = await supabase.auth.getUser();
-  if (userError || !supabaseUser || !supabaseUser.email || !supabaseUser.email_confirmed_at) {
-    console.error('Supabase Google sign-in did not return a verified user:', userError?.message ?? 'Missing verified email.');
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) console.error('Could not clear the rejected Supabase session:', signOutError.message);
-    return googleLoginError(request.url, 'google_email_unverified');
-  }
-
-  const email = supabaseUser.email.trim().toLowerCase();
-  const existingUser = store.getUserByEmail(email);
-  if (existingUser?.role === 'admin') {
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) console.error('Could not clear the rejected Supabase session:', signOutError.message);
-    return googleLoginError(request.url, 'google_admin_not_allowed');
-  }
-  if (existingUser?.isLocked) {
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) console.error('Could not clear the rejected Supabase session:', signOutError.message);
-    return googleLoginError(request.url, 'google_account_locked');
-  }
-
-  const metadata = supabaseUser.user_metadata;
-  const name = typeof metadata.full_name === 'string' ? metadata.full_name
-    : typeof metadata.name === 'string' ? metadata.name : email.split('@')[0];
-  const avatar = typeof metadata.avatar_url === 'string' ? metadata.avatar_url
-    : typeof metadata.picture === 'string' ? metadata.picture : undefined;
-
-  const user = existingUser ?? store.createUser({
-    name: name.trim() || email.split('@')[0],
-    email,
-    role: 'member',
-    avatar,
-    downloadQuota: 10,
-    downloadsUsed: 0,
-  });
-  await setSession(user.id);
-
-  const destination = safeGoogleReturnTo(request.cookies.get(googleOAuthCookies.returnTo)?.value);
-  const response = NextResponse.redirect(new URL(destination, request.url));
-  clearGoogleOAuthCookies(response);
-  return response;
 }

@@ -1,0 +1,31 @@
+.toggle { --ux-surface: #191c26; --ux-ink: #f4f0e8; --ux-ink-2: rgba(244,240,232,.68); --ux-page: #08080a; --ux-line: rgba(255,255,255,.12); --ux-accent: #b7a4ff; --ux-spring: cubic-bezier(.34,1.45,.64,1); --ux-ease: cubic-bezier(.2,.8,.2,1); position: relative; display: flex; width: min(100%, 340px); padding: 4px; border-radius: 999px; background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line); }
+.toggle button { position: relative; z-index: 1; width: 50%; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--ux-ink-2); font-size: 13px; font-weight: 700; cursor: pointer; transition: color .3s; }
+.toggle button[aria-checked='true'] { color: var(--ux-page); }
+.toggle button:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.knob { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px)/2); border-radius: 999px; background: var(--ux-ink); transition: transform .5s var(--ux-spring); }
+.knobYear { transform: translateX(100%); }
+.badge { min-height: 22px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: 999px; background: linear-gradient(120deg,#d4a373,#b46d82); color: #fff; font-size: 10px; font-weight: 800; transform-origin: 20% 50%; }
+.wiggle { animation: wiggle .7s var(--ux-ease); }
+@keyframes wiggle { 20% { transform: rotate(-10deg) scale(1.12); } 45% { transform: rotate(8deg) scale(1.12); } 70% { transform: rotate(-4deg); } }
+.price { --digit-height: 42px; display: inline-flex; align-items: baseline; color: #c7d2fe; font-size: 38px; font-weight: 800; line-height: var(--digit-height); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.digits { display: inline-flex; align-items: baseline; }
+.digitWindow { display: inline-block; width: .6em; height: var(--digit-height); overflow: hidden; vertical-align: bottom; }
+.digitColumn { display: flex; flex-direction: column; transform: translateY(calc(var(--digit) * var(--digit-height) * -1)); transition: transform .7s cubic-bezier(.34,1.45,.64,1); transition-delay: calc(var(--order) * 40ms); }
+.digitColumn > span { display: block; height: var(--digit-height); }
+.separator { display: inline-block; }
+.currency { margin-left: 2px; }
+.planGrid { position: relative; }
+.planFrame { position: absolute; z-index: 2; top: 0; left: 0; border-radius: 24px; box-shadow: 0 0 0 2px #818cf8, 0 18px 34px -22px rgba(129,140,248,.75); pointer-events: none; transition: transform .55s cubic-bezier(.34,1.45,.64,1), width .4s, height .4s; }
+.planSelect { position: relative; width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; cursor: pointer; }
+.planSelect input { position: absolute; opacity: 0; }
+.planSelect:has(input:focus-visible) { outline: 2px solid #b7a4ff; outline-offset: 2px; border-radius: 50%; }
+.planDot { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); transition: box-shadow .3s; }
+.planDot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #b7a4ff; transform: scale(0); transition: transform .4s cubic-bezier(.34,1.45,.64,1); }
+.planSelect:has(input:checked) .planDot { box-shadow: inset 0 0 0 2px #b7a4ff; }
+.planSelect:has(input:checked) .planDot::after { transform: none; }
+.featureList li { animation: featureIn .45s cubic-bezier(.34,1.45,.64,1) backwards; animation-delay: calc(var(--feature-order) * 50ms); }
+@keyframes featureIn { from { opacity: 0; transform: translateX(-10px); } }
+:global([data-theme='light']) .toggle { --ux-surface: #fff; --ux-ink: #16151b; --ux-ink-2: #57535f; --ux-page: #f4f2ee; --ux-line: rgba(22,21,27,.09); --ux-accent: #6a57f2; }
+:global([data-theme='light']) .price { color: #4439a7; }
+@media (max-width: 480px) { .price { --digit-height: 36px; font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { .toggle *, .price *, .planFrame, .planDot, .planDot::after, .featureList li { animation-duration: .001ms !important; transition-duration: .001ms !important; } }

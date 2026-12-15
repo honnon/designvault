@@ -81,7 +81,7 @@ type SupabaseCategory = {
   updated_at: string;
 };
 
-type SupabaseProduct = {
+export type SupabaseProduct = {
   id: string;
   slug: string;
   title: string;
@@ -97,7 +97,7 @@ type SupabaseProduct = {
   original_price_vnd: number | string | null;
   original_price_usd: number | string | null;
   is_free: boolean;
-  price_model: Product['priceModel'];
+  price_model: string;
   thumbnail_url: string;
   gallery_urls: string[];
   preview_video_url: string | null;
@@ -112,8 +112,8 @@ type SupabaseProduct = {
   download_count: number | string;
   featured: boolean;
   trending: boolean;
-  grid_span: Product['gridSpan'] | null;
-  status: NonNullable<Product['status']>;
+  grid_span: string | null;
+  status: string;
   font_sample_text: string | null;
   font_family_name: string | null;
   icon_count: number | null;
@@ -124,8 +124,8 @@ type SupabaseProduct = {
   color_palette: string[];
   created_at: string;
   updated_at: string;
-  categories: { name: string; slug: string } | null;
-  creator_profiles: { id: string; slug: string; name: string; handle: string; avatar_url: string } | null;
+  categories: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  creator_profiles: { id: string; slug: string; name: string; handle: string; avatar_url: string } | { id: string; slug: string; name: string; handle: string; avatar_url: string }[] | null;
 };
 
 type SupabaseArticle = {
@@ -166,6 +166,43 @@ const productColumns = [
 ].join(',');
 const articleColumns = 'id,slug,title,category,read_time,image_url,excerpt,content,published_at';
 
+const localCatalogFallbackCodes = new Set([
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'ETIMEDOUT',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+let didWarnAboutLocalCatalogFallback = false;
+
+function isDevelopmentNetworkFailure(error: unknown): boolean {
+  if (process.env.NODE_ENV !== 'development') return false;
+
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth += 1) {
+    const candidate = current as { cause?: unknown; code?: unknown; message?: unknown; name?: unknown };
+    if (typeof candidate.code === 'string' && localCatalogFallbackCodes.has(candidate.code)) return true;
+    if (candidate.cause) {
+      current = candidate.cause;
+      continue;
+    }
+    return candidate.name === 'TypeError' && typeof candidate.message === 'string' && /fetch failed|network/i.test(candidate.message);
+  }
+  return false;
+}
+
+function shouldUseLocalCatalogFallback(error: unknown): boolean {
+  if (!isDevelopmentNetworkFailure(error)) return false;
+  if (!didWarnAboutLocalCatalogFallback) {
+    console.warn('[catalog] Supabase is unreachable; using the local JSON catalog in development only.');
+    didWarnAboutLocalCatalogFallback = true;
+  }
+  return true;
+}
+
 function mapCategory(row: SupabaseCategory): Category {
   return {
     id: row.id,
@@ -182,7 +219,9 @@ function mapCategory(row: SupabaseCategory): Category {
   };
 }
 
-function mapSupabaseProduct(row: SupabaseProduct): Product {
+export function mapSupabaseProduct(row: SupabaseProduct): Product {
+  const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+  const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
   const vnd = Number(row.price_vnd);
   const usd = Number(row.price_usd);
   const originalVnd = row.original_price_vnd === null ? undefined : Number(row.original_price_vnd);
@@ -193,22 +232,23 @@ function mapSupabaseProduct(row: SupabaseProduct): Product {
     title: row.title,
     tagline: row.tagline,
     description: row.description,
-    category: (row.categories?.name ?? row.category_tag ?? 'Icon') as Product['category'],
+    category: (category?.name ?? row.category_tag ?? 'Icon') as Product['category'],
+    categoryId: row.category_id,
     categoryTag: row.category_tag ?? undefined,
     subcategory: row.subcategory ?? undefined,
     creator: {
-      id: row.creator_profiles?.id,
-      slug: row.creator_profiles?.slug,
-      handle: row.creator_profiles?.handle,
-      name: row.creator_profiles?.name ?? 'DESIGNVAULT',
-      avatar: row.creator_profiles?.avatar_url ?? '',
+      id: creator?.id,
+      slug: creator?.slug,
+      handle: creator?.handle,
+      name: creator?.name ?? 'DESIGNVAULT',
+      avatar: creator?.avatar_url ?? '',
     },
     price: { vnd: vnd.toLocaleString('vi-VN'), usd: usd.toFixed(2), rawVnd: vnd, rawUsd: usd },
     originalPrice: originalVnd === undefined || originalUsd === undefined
       ? undefined
       : { vnd: originalVnd.toLocaleString('vi-VN'), usd: originalUsd.toFixed(2), rawVnd: originalVnd, rawUsd: originalUsd },
     isFree: row.is_free,
-    priceModel: row.price_model,
+    priceModel: row.price_model as Product['priceModel'],
     thumbnail: row.thumbnail_url,
     gallery: row.gallery_urls ?? [],
     previewVideo: row.preview_video_url ?? undefined,
@@ -223,11 +263,11 @@ function mapSupabaseProduct(row: SupabaseProduct): Product {
     downloads: Number(row.download_count),
     featured: row.featured,
     trending: row.trending,
-    gridSpan: row.grid_span ?? undefined,
+    gridSpan: row.grid_span as Product['gridSpan'],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     sellerId: row.seller_id ?? undefined,
-    status: row.status,
+    status: row.status as Product['status'],
     fontSampleText: row.font_sample_text ?? undefined,
     fontFamilyName: row.font_family_name ?? undefined,
     iconCount: row.icon_count ?? undefined,
@@ -255,6 +295,7 @@ function mapSupabaseArticle(row: SupabaseArticle): Article {
 function matchesProductFilters(products: Product[], categories: Category[], params: {
   query?: string | null;
   category?: string | null;
+  subcategory?: string | null;
   software?: string | null;
   free?: string | null;
   priceModel?: string | null;
@@ -264,6 +305,7 @@ function matchesProductFilters(products: Product[], categories: Category[], para
   let filtered = [...products];
   const query = params.query?.toLowerCase().trim();
   const categoryParam = params.category?.trim();
+  const subcategoryParam = params.subcategory?.trim();
   const software = params.software?.trim();
 
   if (query) {
@@ -279,6 +321,10 @@ function matchesProductFilters(products: Product[], categories: Category[], para
       item.category === categoryParam || item.subcategory === categoryParam || item.categoryTag === categoryParam
       || (match && (item.category === match.name || item.category === match.slug))
     );
+  }
+  if (subcategoryParam) {
+    const normalizeSlug = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    filtered = filtered.filter((item) => normalizeSlug(item.subcategory ?? item.categoryTag ?? '') === subcategoryParam);
   }
   if (software && software !== 'Tất cả') filtered = filtered.filter((item) => item.software.includes(software));
   if (params.free === 'true') filtered = filtered.filter((item) => item.isFree);
@@ -305,7 +351,12 @@ function matchesProductFilters(products: Product[], categories: Category[], para
 export async function listPublicCategories(): Promise<Category[]> {
   if (!isSupabaseConfigured()) return getCatalogCategories();
   const query = new URLSearchParams({ select: categoryColumns, is_active: 'eq.true', order: 'sort_order.asc' });
-  return (await supabaseSelect<SupabaseCategory>('categories', query)).map(mapCategory);
+  try {
+    return (await supabaseSelect<SupabaseCategory>('categories', query)).map(mapCategory);
+  } catch (error) {
+    if (shouldUseLocalCatalogFallback(error)) return getCatalogCategories();
+    throw error;
+  }
 }
 
 function mapCreator(row: SupabaseCreator): CreatorProfile {
@@ -352,11 +403,16 @@ export async function listPublicProducts(params: Parameters<typeof filterCatalog
     order: 'created_at.desc',
     limit: '500',
   });
-  const [rows, categories] = await Promise.all([
-    supabaseSelect<SupabaseProduct>('products', query),
-    listPublicCategories(),
-  ]);
-  return matchesProductFilters(rows.map(mapSupabaseProduct), categories, params);
+  try {
+    const [rows, categories] = await Promise.all([
+      supabaseSelect<SupabaseProduct>('products', query),
+      listPublicCategories(),
+    ]);
+    return matchesProductFilters(rows.map(mapSupabaseProduct), categories, params);
+  } catch (error) {
+    if (shouldUseLocalCatalogFallback(error)) return filterCatalogProducts(params);
+    throw error;
+  }
 }
 
 function safeIdOrSlug(value: string): boolean {
@@ -412,6 +468,7 @@ export function getCatalogCreator(slugOrName: string) {
 export function filterCatalogProducts(params: {
   query?: string | null;
   category?: string | null;
+  subcategory?: string | null;
   software?: string | null;
   free?: string | null;
   priceModel?: string | null;

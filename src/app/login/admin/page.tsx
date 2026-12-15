@@ -41,7 +41,7 @@ function AdminLoginForm() {
     try {
       const result = await login(email.trim(), password, 'admin');
       if (!result.ok) {
-        setError(result.error ?? 'Email hoặc mật khẩu không đúng hoặc tài khoản không có quyền Admin.');
+        setError(result.error ?? 'Email hoặc mật khẩu không đúng hoặc tài khoản không có quyền quản trị.');
         return;
       }
       if (result.user?.role !== 'admin') {
@@ -67,9 +67,15 @@ function AdminLoginForm() {
   return (
     <AuthPageShell title="Xác thực Quản trị viên">
       <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-300">
-        <span>Khu vực giới hạn: <strong>Chỉ dành cho Admin</strong></span>
+        <span>Khu vực giới hạn: <strong>Chỉ dành cho quản trị viên</strong></span>
         <Link href="/login" className="text-white hover:underline">Đổi vai trò</Link>
       </div>
+      <p className="mb-5 text-xs leading-5 text-[#A1A1AA]">
+        Tài khoản Admin phải tồn tại trong Supabase Auth và có vai trò <code>admin</code> trong hồ sơ. Các biến <code>DESIGNVAULT_ADMIN_*</code> chỉ dùng cho JSON store cục bộ.
+      </p>
+      <p className="-mt-2 mb-5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-[#A1A1AA]">
+        Trên mỗi máy chạy local, cần tự cấu hình <code>.env.local</code> bằng cùng Supabase Project URL và Publishable Key (file này không đi theo Git). Mật khẩu phải là mật khẩu của Supabase Auth; nếu báo thiếu quyền, kiểm tra hồ sơ có role <code>admin</code>.
+      </p>
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <div>

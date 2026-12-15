@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { getEditorialStory } from '@/data/articleEditorial';
 import type { Article } from '@/types';
+import styles from './ArticleDetail.module.css';
 
 export default function ArticleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -76,21 +78,49 @@ export default function ArticleDetailPage() {
     );
   }
 
+  const editorial = getEditorialStory(article);
+
   return (
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
-      <article className="mx-auto max-w-4xl px-6 pb-24 pt-36">
-        <Link href="/articles" className="text-xs uppercase tracking-widest text-[#8E8E93] hover:text-white">
+      <article className={styles.article}>
+        <Link href="/articles" className={styles.backLink}>
           ← Tất cả bài viết
         </Link>
-        <p className="mt-10 text-xs uppercase tracking-widest text-[#06B6D4]">{article.category}</p>
-        <h1 className="mt-4 font-serif text-4xl font-bold md:text-6xl">{article.title}</h1>
-        <p className="mt-5 text-sm text-[#8E8E93]">
+        <p className={styles.category}>{article.category}</p>
+        <h1 className={styles.title}>{article.title}</h1>
+        <p className={styles.meta}>
           {article.date} · {article.readTime}
         </p>
-        <img src={article.image} alt={article.title} className="mt-10 aspect-[2/1] w-full rounded-2xl object-cover" />
-        <p className="mt-10 text-xl leading-9 text-[#C5C5CC]">{article.excerpt}</p>
-        <p className="mt-6 leading-8 text-[#8E8E93]">{article.content}</p>
+        <figure className={styles.hero}>
+          <img src={article.image} alt={article.title} />
+        </figure>
+        <p className={styles.excerpt}>{article.excerpt}</p>
+        {editorial ? (
+          <div className={styles.body}>
+            <p className={styles.lead}>{editorial.lead}</p>
+            {editorial.sections.map((section) => (
+              <section className={styles.section} key={section.heading}>
+                <h2>{section.heading}</h2>
+                {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                {section.image && (
+                  <figure className={styles.inlineFigure}>
+                    <img src={section.image.src} alt={section.image.alt} loading="lazy" />
+                    <figcaption>{section.image.caption}</figcaption>
+                  </figure>
+                )}
+              </section>
+            ))}
+            <aside className={styles.takeaway}>{editorial.takeaway}</aside>
+          </div>
+        ) : (
+          <div className={styles.body}>
+            {(article.content ?? '').split(/\n\s*\n/).filter(Boolean).map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        )}
+        <Link href="/articles" className={styles.bottomLink}>← Xem thêm bài viết</Link>
       </article>
       <Footer />
     </main>

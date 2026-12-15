@@ -1,0 +1,22 @@
+.button { position: relative; width: 100%; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 13px; overflow: hidden; isolation: isolate; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: #101014; color: #92929c; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.2); cursor: pointer; transition: transform .5s cubic-bezier(.34,1.7,.5,1),box-shadow .35s,color .2s; }
+.button:hover { color: #f4f4f5; border-color: rgba(165,180,252,.4); box-shadow: 0 0 0 3px rgba(129,140,248,.08); }
+.button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+.button.pressed { transform: scale(.975); }
+.button.hit { animation: pop .55s cubic-bezier(.34,1.6,.5,1); }
+@keyframes pop { 0% { transform: scale(.975); } 45% { transform: scale(1.025); } 100% { transform: scale(1); } }
+.icon { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .75; }
+.label { flex: 1; min-width: 0; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.keys { position: relative; z-index: 1; display: flex; gap: 4px; }
+.key { position: relative; min-width: 25px; height: 25px; display: block; font-family: inherit; }
+.keyWide { min-width: 34px; }
+.key::before { content: ''; position: absolute; inset: 3px 0 0; border-radius: 7px; background: #08090e; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.key > span { position: absolute; inset: 0 0 3px; display: grid; place-items: center; padding: 0 5px; border-radius: 7px; background: linear-gradient(180deg,#2c2d3a,#22232e); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15),inset 0 1px 0 rgba(255,255,255,.08); color: #d7d7df; font-size: 11px; font-weight: 700; transition: transform .42s cubic-bezier(.3,1.9,.5,1),color .25s; }
+.keyWide > span { font-size: 10px; }.keyDown > span { transform: translateY(3px); color: #b7a4ff; transition: transform .07s; }.keyAsk > span { animation: ask 1.1s ease-in-out infinite; }
+@keyframes ask { 50% { transform: translateY(1px); box-shadow: inset 0 0 0 1px #b7a4ff,0 0 0 3px rgba(183,164,255,.15); } }
+.ripple { position: absolute; z-index: 0; right: 27px; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: #818cf8; opacity: 0; pointer-events: none; animation: ripple .75s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes ripple { 0% { opacity: .26; transform: scale(.4); } 100% { opacity: 0; transform: scale(26); } }
+:global([data-theme='light']) .button { border-color: #ccd5e4; background: #fff; color: #56647b; box-shadow: 0 1px 3px rgba(45,61,90,.08); }
+:global([data-theme='light']) .button:hover { color: #172033; border-color: #6d84b3; }
+:global([data-theme='light']) .key::before { background: #d6dce7; box-shadow: 0 0 0 1px #c5cedd; }
+:global([data-theme='light']) .key > span { background: linear-gradient(180deg,#fff,#eef1f7); box-shadow: inset 0 0 0 1px #cbd3e1,inset 0 1px 0 #fff; color: #34435e; }
+@media (prefers-reduced-motion: reduce) { .button, .button *, .button *::before { animation: none !important; transition: none !important; } }

@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 const statsData = [
-  { value: 1200, suffix: '+', label: 'TÀI NGUYÊN SỐ CAO CẤP', format: 'number' },
-  { value: 45000, suffix: '+', label: 'DESIGNER & AGENCY TIN DÙNG', format: 'number' },
+  { value: 1200, suffix: '+', label: 'TÀI NGUYÊN THIẾT KẾ CAO CẤP', format: 'number' },
+  { value: 45000, suffix: '+', label: 'NHÀ THIẾT KẾ & STUDIO TIN DÙNG', format: 'number' },
   { value: 99.4, suffix: '%', label: 'ĐÁNH GIÁ 5 SAO', format: 'percent' },
   { value: 100, suffix: '%', label: 'CẬP NHẬT TRỌN ĐỜI', format: 'percent' },
 ];
@@ -53,7 +53,7 @@ function StatCard({ stat }: { stat: typeof statsData[0] }) {
 
   const displayValue = stat.format === 'percent'
     ? currentValue.toFixed(1)
-    : Math.floor(currentValue).toLocaleString('en-US');
+    : Math.floor(currentValue).toLocaleString('vi-VN');
 
   return (
     <div 

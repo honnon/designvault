@@ -43,7 +43,7 @@ function RecentlyViewedContent() {
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-36">
-        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">ACCOUNT</p>
+        <p className="text-xs uppercase tracking-widest text-[#06B6D4]">TÀI KHOẢN</p>
         <h1 className="mt-3 font-serif text-5xl font-bold">Đã xem gần đây</h1>
 
         {loading ? (

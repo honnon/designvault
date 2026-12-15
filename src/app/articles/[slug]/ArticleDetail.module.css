@@ -1,0 +1,20 @@
+.article { width: min(100% - 2.5rem, 900px); margin: 0 auto; padding: 10.25rem 0 6rem; color: var(--dv-text); }
+.backLink, .bottomLink { color: var(--dv-text-muted); font-size: .76rem; font-weight: 650; letter-spacing: .12em; text-decoration: none; text-transform: uppercase; transition: color .2s; }
+.backLink:hover, .bottomLink:hover { color: var(--dv-accent); }
+.category { margin: 3.25rem 0 .9rem; color: #35c0d9; font-size: .78rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.title { max-width: 17ch; margin: 0; color: var(--dv-text-strong); font-family: Inter, Arial, sans-serif; font-size: clamp(2.3rem, 5.7vw, 4.6rem); font-weight: 760; letter-spacing: -.055em; line-height: 1.2; overflow-wrap: break-word; }
+.meta { margin: 1.6rem 0 0; color: var(--dv-text-muted); font-size: .88rem; }
+.hero { margin: 3rem 0 0; overflow: hidden; border-radius: 1.1rem; background: var(--dv-surface); }
+.hero img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.excerpt { max-width: 770px; margin: 3.25rem 0 0; color: var(--dv-text-strong); font-size: clamp(1.22rem, 2.5vw, 1.55rem); font-weight: 550; line-height: 1.6; }
+.body { max-width: 730px; margin: 2.25rem auto 0; color: var(--dv-text-muted); font-size: 1.04rem; line-height: 1.9; }
+.body p { margin: 0 0 1.4rem; }
+.lead { color: var(--dv-text); font-size: 1.13rem; line-height: 1.85; }
+.section { margin-top: 3.2rem; }
+.section h2 { margin: 0 0 1.25rem; color: var(--dv-text-strong); font-family: Inter, Arial, sans-serif; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 720; letter-spacing: -.035em; line-height: 1.35; }
+.inlineFigure { margin: 2.25rem 0 2.5rem; }
+.inlineFigure img { display: block; width: 100%; max-height: 450px; aspect-ratio: 3 / 2; border-radius: .9rem; object-fit: cover; background: var(--dv-surface); }
+.inlineFigure figcaption { margin-top: .7rem; color: var(--dv-text-muted); font-size: .78rem; line-height: 1.6; text-align: center; }
+.takeaway { margin: 3.5rem 0 0; padding: 1.5rem 1.8rem; border-left: 3px solid var(--dv-accent); background: var(--dv-surface); color: var(--dv-text-strong); font-size: 1.2rem; font-weight: 600; line-height: 1.7; }
+.bottomLink { display: inline-block; margin-top: 4rem; }
+@media (max-width: 640px) { .article { width: min(100% - 2rem, 900px); padding-top: 7.75rem; } .category { margin-top: 2.3rem; } .hero { margin-top: 2.2rem; } .excerpt { margin-top: 2.35rem; } .body { font-size: 1rem; } .section { margin-top: 2.7rem; } .takeaway { padding: 1.2rem; } }
