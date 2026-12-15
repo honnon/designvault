@@ -12,6 +12,10 @@ npm run dev
 
 For Supabase mode, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The local JSON fallback also needs a random `DESIGNVAULT_PASSWORD_SALT` and development credentials. `.env.local` and `.data/` must not be committed.
 
+### Google sign-in
+
+Google sign-in uses Supabase Auth and the same `public.profiles` roles as email sign-in. In Supabase Dashboard, enable Google under **Authentication → Sign In / Providers** and add the site's `/api/auth/google/callback` URL under **Authentication → URL Configuration → Redirect URLs**. Email confirmation and password recovery also need the site's `/api/auth/confirm` and `/reset-password` URLs. In Google Cloud, authorize the Supabase Auth callback URL shown in the Supabase Google provider settings. Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin on Vercel. Keep the Google client secret in Supabase; the Next.js app only needs the Supabase project URL and publishable key. See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for the full callback setup.
+
 ## Current architecture
 
 - Pages and route handlers: `src/app/`
