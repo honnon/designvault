@@ -143,7 +143,7 @@ function CheckoutContent() {
             <input id="checkout-email" value={user?.email ?? ''} readOnly className="field mt-2" />
             {error && <p className="mt-5 text-sm text-rose-400">{error}</p>}
             <button type="submit" disabled={loading} className="primary mt-8 min-h-12 w-full">
-              {loading ? 'Đang lưu đơn demo...' : 'Tạo đơn & tiếp tục mô phỏng'}
+              {loading ? 'Đang tạo đơn hàng...' : 'Tạo đơn & tiếp tục'}
             </button>
           </div>
 

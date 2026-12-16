@@ -24,7 +24,7 @@ export default function AccountPage() {
 function AccountContent() {
   const { user, logout, updateProfile } = useAuth();
   const demoAccount = isDevelopmentMockUser(user);
-  const [membership, setMembership] = useState<{ plan: string; status: string } | null>(() => demoAccount ? { plan: 'free', status: 'development' } : null);
+  const [membership, setMembership] = useState<{ plan: string; status: string; pendingPlan?: string } | null>(() => demoAccount ? { plan: 'free', status: 'development' } : null);
   const [quota, setQuota] = useState<{ downloadLimit: number; downloadsUsed: number; resetAt: string }>();
   const [accountDataLoading, setAccountDataLoading] = useState(!demoAccount);
   const [accountDataError, setAccountDataError] = useState('');
@@ -69,7 +69,7 @@ function AccountContent() {
     ])
       .then(([membershipData, entitlementData]) => {
         const plan = membershipData?.currentPlan ?? membershipData?.membership?.plan ?? 'free';
-        setMembership({ plan, status: membershipData?.membershipStatus ?? 'free' });
+        setMembership({ plan, status: membershipData?.membershipStatus ?? 'free', pendingPlan: membershipData?.pendingRequest?.planId });
         setQuota(entitlementData?.quota);
       })
       .catch((error: unknown) => {
@@ -143,7 +143,7 @@ function AccountContent() {
               <div className={styles.usageRow}><span>Gói hiện tại</span><strong>{accountDataLoading ? 'Đang tải…' : membership?.plan ?? 'Miễn phí'}</strong></div>
               <div className={styles.usageRow}><span>Lượt tải còn lại</span><strong>{accountDataLoading ? '…' : quota ? remaining : '—'}</strong></div>
             </div>
-            <p className={styles.usageNote}>{quota ? `${quota.downloadsUsed}/${quota.downloadLimit} lượt đã dùng · làm mới ${new Date(quota.resetAt).toLocaleDateString('vi-VN')}` : demoAccount ? 'Tài khoản demo chưa có hạn mức tải.' : accountDataLoading ? 'Đang đồng bộ quyền sử dụng.' : membership?.status === 'expired' ? 'Gói trước đây đã hết hạn.' : 'Chưa có hạn mức tải khả dụng.'}</p>
+            <p className={styles.usageNote}>{membership?.pendingPlan ? `Yêu cầu gói ${membership.pendingPlan.toUpperCase()} đang chờ xác nhận thanh toán.` : quota ? `${quota.downloadsUsed}/${quota.downloadLimit} lượt đã dùng · làm mới ${new Date(quota.resetAt).toLocaleDateString('vi-VN')}` : demoAccount ? 'Tài khoản demo chưa có hạn mức tải.' : accountDataLoading ? 'Đang đồng bộ quyền sử dụng.' : membership?.status === 'expired' ? 'Gói trước đây đã hết hạn.' : 'Chưa có hạn mức tải khả dụng.'}</p>
             <Link href="/pricing" className={styles.usageLink}>Xem quyền lợi tài khoản<span aria-hidden="true">→</span></Link>
           </section>
         </div>
