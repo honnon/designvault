@@ -3,7 +3,8 @@
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AuthPageShell from '@/components/AuthPageShell';
+import AuthGalleryShell from '@/components/AuthGalleryShell';
+import styles from '@/components/AuthGallery.module.css';
 import AuthEyeIcon from '@/components/AuthEyeIcon';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import motion from '@/components/AuthFormMotion.module.css';
@@ -97,7 +98,7 @@ function UnifiedLoginPage() {
   }
 
   return (
-    <AuthPageShell title="Đăng nhập">
+    <AuthGalleryShell title="Đăng nhập">
       <form onSubmit={submit} noValidate className={motion.form}>
         {googleAuthErrors[authError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleAuthErrors[authError ?? '']}</p>}
         {hasSupabaseAuthConfig && <>
@@ -105,7 +106,8 @@ function UnifiedLoginPage() {
           <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc tiếp tục bằng mật khẩu<span className="h-px flex-1 bg-white/10" /></div>
         </>}
         <div>
-          <div className={`${motion.field} ${emailError ? motion.invalid : ''}`}><input
+          <label htmlFor="login-email" className={styles.label}>Email hoặc số điện thoại</label>
+          <div className={styles.inputFrame} data-invalid={Boolean(emailError)}><input
             id="login-email"
             name="email"
             type="text"
@@ -118,17 +120,17 @@ function UnifiedLoginPage() {
             value={email}
             onChange={(event) => { setEmail(event.target.value); setError(''); }}
             onBlur={() => setEmailTouched(true)}
-            placeholder=" "
             aria-invalid={Boolean(emailError)}
             aria-describedby={`login-email-help${emailError ? ' login-email-error' : ''}`}
-            className="field text-base"
-          /><label htmlFor="login-email" className={motion.floatingLabel}>Email hoặc số điện thoại</label></div>
+            className={styles.input}
+          /></div>
           <p id="login-email-help" className="mt-1.5 text-xs text-[#8E8E93]">Dùng email cũ hoặc số điện thoại đã đăng ký.</p>
           {emailError && <p id="login-email-error" className="mt-1 text-sm text-rose-300">{emailError}</p>}
         </div>
 
         <div>
-          <div className={`${motion.field} ${passwordError || error ? motion.invalid : ''}`}>
+          <label htmlFor="login-password" className={styles.label}>Mật khẩu</label>
+          <div className={styles.inputFrame} data-invalid={Boolean(passwordError || error)}>
             <input
               id="login-password"
               name="password"
@@ -138,12 +140,10 @@ function UnifiedLoginPage() {
               value={password}
               onChange={(event) => { setPassword(event.target.value); setError(''); }}
               onBlur={() => setPasswordTouched(true)}
-              placeholder=" "
               aria-invalid={Boolean(passwordError)}
               aria-describedby={passwordError ? 'login-password-error' : undefined}
-              className="field pr-12 text-base"
+              className={styles.input}
             />
-            <label htmlFor="login-password" className={motion.floatingLabel}>Mật khẩu</label>
             <button
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
@@ -173,6 +173,6 @@ function UnifiedLoginPage() {
           <Link href="/forgot-password" className="text-white underline underline-offset-4">Quên mật khẩu?</Link>
         </div>
       </form>
-    </AuthPageShell>
+    </AuthGalleryShell>
   );
 }

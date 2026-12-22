@@ -3,7 +3,8 @@
 import { useState, Suspense, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AuthPageShell from '@/components/AuthPageShell';
+import AuthGalleryShell from '@/components/AuthGalleryShell';
+import styles from '@/components/AuthGallery.module.css';
 import AuthEyeIcon from '@/components/AuthEyeIcon';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import motion from '@/components/AuthFormMotion.module.css';
@@ -61,29 +62,28 @@ function RegisterContent() {
   }
 
   return (
-    <AuthPageShell title="Tạo tài khoản">
+    <AuthGalleryShell title="Tạo tài khoản">
       <div className="space-y-6">
-        <p className="text-sm leading-6 text-[#B0B0B8]">Chọn cách đăng ký phù hợp với bạn.</p>
         {hasSupabaseAuthConfig && <GoogleSignInButton returnTo={destination} label="Đăng ký bằng Google" />}
         <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc dùng số điện thoại<span className="h-px flex-1 bg-white/10" /></div>
         <form onSubmit={submit} noValidate className={motion.form}>
           <div>
-            <label htmlFor="register-phone" className="mb-2 block text-sm font-medium text-white">Số điện thoại</label>
-            <input id="register-phone" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => { setPhone(event.target.value); setError(''); }} placeholder="Ví dụ: 0912 345 678" aria-invalid={phoneError} aria-describedby={phoneError ? 'register-phone-error' : 'register-phone-help'} className={`field min-h-12 text-base ${phoneError ? 'border-rose-500' : ''}`} />
-            {phoneError ? <p id="register-phone-error" className="mt-2 text-sm text-rose-300">Nhập số di động Việt Nam hợp lệ.</p> : <p id="register-phone-help" className="mt-2 text-xs text-[#8E8E93]">Số này sẽ dùng để đăng nhập. Không gửi mã SMS.</p>}
+            <label htmlFor="register-phone" className={styles.label}>Số điện thoại</label>
+            <input id="register-phone" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => { setPhone(event.target.value); setError(''); }} placeholder="Ví dụ: 0912 345 678" aria-invalid={phoneError} aria-describedby={phoneError ? 'register-phone-error' : undefined} className={styles.input} />
+            {phoneError && <p id="register-phone-error" className="mt-2 text-sm text-rose-300">Nhập số di động Việt Nam hợp lệ.</p>}
           </div>
           <div>
-            <label htmlFor="register-password" className="mb-2 block text-sm font-medium text-white">Mật khẩu</label>
-            <div className={motion.field}>
-              <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={password} onChange={(event) => { setPassword(event.target.value); setError(''); }} placeholder="Ít nhất 8 ký tự, gồm chữ và số" aria-invalid={passwordError} aria-describedby={passwordError ? 'register-password-error' : 'register-password-help'} className={`field min-h-12 pr-12 text-base ${passwordError ? 'border-rose-500' : ''}`} />
+            <label htmlFor="register-password" className={styles.label}>Mật khẩu</label>
+            <div className={styles.inputFrame}>
+              <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={password} onChange={(event) => { setPassword(event.target.value); setError(''); }} placeholder="Ít nhất 8 ký tự, gồm chữ và số" aria-invalid={passwordError} aria-describedby={passwordError ? 'register-password-error' : undefined} className={styles.input} />
               <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} className={motion.eyeButton}><AuthEyeIcon visible={showPassword} /></button>
             </div>
-            {passwordError ? <p id="register-password-error" className="mt-2 text-sm text-rose-300">Mật khẩu cần ít nhất 8 ký tự, gồm chữ và số.</p> : <p id="register-password-help" className="mt-2 text-xs text-[#8E8E93]">Dùng mật khẩu riêng cho tài khoản này.</p>}
+            {passwordError && <p id="register-password-error" className="mt-2 text-sm text-rose-300">Mật khẩu cần ít nhất 8 ký tự, gồm chữ và số.</p>}
           </div>
           <div>
-            <label htmlFor="register-confirm" className="mb-2 block text-sm font-medium text-white">Xác nhận mật khẩu</label>
-            <div className={motion.field}>
-              <input id="register-confirm" type={showConfirmation ? 'text' : 'password'} autoComplete="new-password" required value={confirmation} onChange={(event) => { setConfirmation(event.target.value); setError(''); }} placeholder="Nhập lại mật khẩu" aria-invalid={confirmationError} aria-describedby={confirmationError ? 'register-confirm-error' : undefined} className={`field min-h-12 pr-12 text-base ${confirmationError ? 'border-rose-500' : ''}`} />
+            <label htmlFor="register-confirm" className={styles.label}>Xác nhận mật khẩu</label>
+            <div className={styles.inputFrame}>
+              <input id="register-confirm" type={showConfirmation ? 'text' : 'password'} autoComplete="new-password" required value={confirmation} onChange={(event) => { setConfirmation(event.target.value); setError(''); }} placeholder="Nhập lại mật khẩu" aria-invalid={confirmationError} aria-describedby={confirmationError ? 'register-confirm-error' : undefined} className={styles.input} />
               <button type="button" onClick={() => setShowConfirmation((value) => !value)} aria-label={showConfirmation ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'} className={motion.eyeButton}><AuthEyeIcon visible={showConfirmation} /></button>
             </div>
             {confirmationError && <p id="register-confirm-error" className="mt-2 text-sm text-rose-300">Mật khẩu xác nhận chưa khớp.</p>}
@@ -94,6 +94,6 @@ function RegisterContent() {
         </form>
         <p className="border-t border-white/10 pt-5 text-sm text-[#B0B0B8]">Đã có tài khoản? <Link href={`/login?returnTo=${encodeURIComponent(destination)}`} className="font-semibold text-white underline underline-offset-4">Đăng nhập</Link></p>
       </div>
-    </AuthPageShell>
+    </AuthGalleryShell>
   );
 }
