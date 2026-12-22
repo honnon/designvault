@@ -61,6 +61,7 @@ function AdminContent() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [sellerApps, setSellerApps] = useState<SellerApplication[]>([]);
+  const [revealedSellerId, setRevealedSellerId] = useState<string | null>(null);
   const [reports, setReports] = useState<ViolationReport[]>([]);
   const [adminDataSource, setAdminDataSource] = useState<'supabase' | 'json-store' | null>(null);
   const [adminDataError, setAdminDataError] = useState('');
@@ -353,7 +354,7 @@ function AdminContent() {
           </div>
           <aside className={styles.heroMeta}>
             <span className={styles.roleBadge}><span aria-hidden="true" className={styles.statusDot} />QUẢN TRỊ VIÊN</span>
-            {adminDataSource ? <span className={`${styles.sourceBadge} ${adminDataSource === 'supabase' ? styles.sourceLive : styles.sourceLocal}`}><span aria-hidden="true" />{adminDataSource === 'supabase' ? 'Supabase PostgreSQL' : 'JSON cục bộ'}</span> : <span className={styles.metaLabel}>Đang xác định nguồn dữ liệu…</span>}
+            {!adminDataSource && <span className={styles.metaLabel}>Đang tải dữ liệu…</span>}
             <Link href="/" className={styles.homeLink}>Về trang chủ <span aria-hidden="true">↗</span></Link>
           </aside>
         </header>
@@ -639,6 +640,16 @@ function AdminContent() {
                           </p>
                         )}
                         {app.bio && <p className="text-xs text-[#8E8E93]">Giới thiệu: {app.bio}</p>}
+                        {app.fullName ? <div className="mt-3 rounded-xl border border-white/10 bg-black/10 p-4 text-xs leading-6">
+                          <p className="font-semibold text-white">Thông tin xét duyệt</p>
+                          <p>Họ tên: {app.fullName}</p>
+                          <p>CCCD: {revealedSellerId === app.id ? app.nationalId : `•••• •••• ${app.nationalId?.slice(-4) ?? ''}`}</p>
+                          <p>Ngân hàng: {app.bankName}</p>
+                          <p>Số tài khoản: {revealedSellerId === app.id ? app.bankAccountNumber : `•••• ${app.bankAccountNumber?.slice(-4) ?? ''}`}</p>
+                          <p>Chủ tài khoản: {app.bankAccountHolder}</p>
+                          <p className="text-[#8E8E93]">Đồng ý điều khoản: {app.termsAcceptedAt ? new Date(app.termsAcceptedAt).toLocaleString('vi-VN') : 'Chưa ghi nhận'}</p>
+                          <button type="button" onClick={() => setRevealedSellerId(revealedSellerId === app.id ? null : app.id)} className="mt-2 min-h-9 text-[#A5B4FC] underline underline-offset-4">{revealedSellerId === app.id ? 'Ẩn thông tin' : 'Xem số đầy đủ'}</button>
+                        </div> : <p className="mt-3 text-xs text-amber-300">Hồ sơ cũ chưa có thông tin định danh và nhận tiền. Cần yêu cầu người bán cập nhật trước khi duyệt.</p>}
                         {app.rejectionReason && (
                           <p className="text-xs text-rose-300">Lý do từ chối: {app.rejectionReason}</p>
                         )}
@@ -648,7 +659,8 @@ function AdminContent() {
                         <div className="flex gap-2">
                           <button
                             onClick={() => void handleReviewSellerApp(app.id, 'approved')}
-                            className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                            disabled={!app.termsAcceptedAt}
+                            className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             Duyệt trở thành Seller
                           </button>

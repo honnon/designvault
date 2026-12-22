@@ -2,6 +2,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: 'visitor' | 'member' | 'seller' | 'user' | 'admin';
   avatar?: string;
   downloadQuota: number;
@@ -139,6 +140,12 @@ export interface SellerApplication {
   portfolioUrl?: string;
   specialty: string;
   bio?: string;
+  fullName?: string | null;
+  nationalId?: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountHolder?: string | null;
+  termsAcceptedAt?: string | null;
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;
   reviewedBy?: string;

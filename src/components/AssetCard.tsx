@@ -114,7 +114,7 @@ export default function AssetCard({
           {(asset.formats || []).slice(0, 3).map((format: string) => (
             <span
               key={format}
-              className="rounded-full border border-[#232328] bg-[#08080A]/50 px-2 py-1 text-[10px] font-bold uppercase text-[#8E8E93]"
+              className="format-badge rounded-full border border-[#232328] bg-[#08080A]/50 px-2 py-1 text-[10px] font-bold uppercase text-[#8E8E93]"
             >
               {format}
             </span>

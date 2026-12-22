@@ -103,7 +103,7 @@ function AccountContent() {
             <div className={styles.profileCopy}>
               <p className={styles.eyebrow}>KHÔNG GIAN CỦA BẠN</p>
               <h1 id="account-title">Xin chào, <span>{displayName}</span></h1>
-              <p className={styles.email}>{user?.email}</p>
+              <p className={styles.email}>{user?.email || user?.phone || 'Chưa có thông tin liên hệ'}</p>
             </div>
           </div>
           <div className={styles.heroMeta}>
@@ -133,7 +133,7 @@ function AccountContent() {
             <div className={styles.cardHeading}><span className={styles.cardIcon}><AccountIcon name="profile" /></span><div><p className={styles.eyebrow}>THÔNG TIN CÁ NHÂN</p><h2>Hồ sơ</h2></div></div>
             <label htmlFor="account-display-name">Tên hiển thị</label>
             <div className={styles.nameField}><input id="account-display-name" value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required autoComplete="name" /><button disabled={profileSaving || profileName.trim() === user?.name}>{profileSaving ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>
-            <div className={styles.emailField}><span>Email tài khoản</span><strong>{user?.email}</strong><small>Email được quản lý bởi phương thức đăng nhập hiện tại.</small></div>
+            <div className={styles.emailField}><span>{user?.email ? 'Email tài khoản' : 'Số điện thoại đăng nhập'}</span><strong>{user?.email || user?.phone || 'Chưa cập nhật'}</strong><small>{user?.email ? 'Email được quản lý bởi phương thức đăng nhập hiện tại.' : 'Số điện thoại này chưa được xác minh qua SMS.'}</small></div>
             {profileMessage && <p role="status" className={styles.formMessage}>{profileMessage}</p>}
           </form>
 

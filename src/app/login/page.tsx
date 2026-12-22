@@ -9,9 +9,10 @@ import GoogleSignInButton from '@/components/GoogleSignInButton';
 import motion from '@/components/AuthFormMotion.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { hasSupabaseAuthConfig, isDevelopmentMockAuthEnabled, isLocalJsonAuthEnabled, safeReturnTo } from '@/services/developmentMockAuthAdapter';
-import { clearAuthBrowserState, clearPendingConfirmation, getPendingConfirmation, getPersistedAuthCooldownSeconds, persistAuthCooldownSeconds, savePendingConfirmation } from '@/services/auth-browser-state';
+import { clearAuthBrowserState } from '@/services/auth-browser-state';
 
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+const validPhone = (phone: string) => /^(?:0|\+84)[35789]\d{8}$/.test(phone.replace(/[\s().-]/g, ''));
 
 export default function LoginPage() {
   return (
@@ -46,63 +47,24 @@ function UnifiedLoginPage() {
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
-  const [resendingConfirmation, setResendingConfirmation] = useState(false);
-  const [cooldownSeconds, setCooldownSeconds] = useState(0);
-  const [authStateRestored, setAuthStateRestored] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setCooldownSeconds(getPersistedAuthCooldownSeconds());
-      if (confirmed && !authError) {
-        clearAuthBrowserState();
-      } else {
-        const pending = getPendingConfirmation();
-        if (pending) {
-          setEmail(pending.email);
-          setCanResendConfirmation(true);
-        } else if (authError) {
-          setCanResendConfirmation(true);
-        }
-      }
-      setAuthStateRestored(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    if (confirmed && !authError) clearAuthBrowserState();
   }, [authError, confirmed]);
 
-  useEffect(() => {
-    if (!authStateRestored) return;
-    persistAuthCooldownSeconds(cooldownSeconds);
-  }, [authStateRestored, cooldownSeconds]);
-
-  useEffect(() => {
-    if (cooldownSeconds <= 0) return;
-    const timer = window.setTimeout(() => setCooldownSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldownSeconds]);
-
-  const emailError = emailTouched && !validEmail(email) ? (email.trim() ? 'Vui lòng nhập email hợp lệ.' : 'Vui lòng nhập email.') : '';
+  const emailError = emailTouched && !validEmail(email) && !validPhone(email) ? (email.trim() ? 'Nhập email hoặc số điện thoại hợp lệ.' : 'Vui lòng nhập email hoặc số điện thoại.') : '';
   const passwordError = passwordTouched && !password ? 'Vui lòng nhập mật khẩu.' : '';
-  const canSubmit = authStateRestored && !authUnavailable && validEmail(email) && password.length > 0 && !loading;
-  const cooldownText = cooldownSeconds >= 60
-    ? `${Math.floor(cooldownSeconds / 60)} phút ${cooldownSeconds % 60 ? `${cooldownSeconds % 60} giây` : ''}`.trim()
-    : `${cooldownSeconds} giây`;
+  const canSubmit = !authUnavailable && (validEmail(email) || validPhone(email)) && password.length > 0 && !loading;
 
   async function finishLogin() {
     setError('');
-    setNotice('');
-    setCanResendConfirmation(false);
     setLoading(true);
     try {
       const result = await login(email.trim(), password);
       if (!result.ok || !result.user) {
-        setError(result.error ?? 'Email hoặc mật khẩu không đúng.');
-        setCanResendConfirmation(result.code === 'email_not_confirmed');
-        if (result.code === 'email_not_confirmed') savePendingConfirmation(email, destination);
-        if (result.cooldownSeconds) setCooldownSeconds(result.cooldownSeconds);
+        setError(result.error ?? 'Thông tin đăng nhập không đúng.');
         return;
       }
 
@@ -127,31 +89,6 @@ function UnifiedLoginPage() {
     }
   }
 
-  async function resendConfirmation() {
-    setError('');
-    setNotice('');
-    setResendingConfirmation(true);
-    try {
-      const response = await fetch('/api/auth/resend-confirmation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), returnTo: destination }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (typeof data.cooldownSeconds === 'number') setCooldownSeconds(data.cooldownSeconds);
-        throw new Error(data.error ?? 'Không thể gửi lại email xác nhận.');
-      }
-      setCooldownSeconds(60);
-      setNotice(data.message ?? 'Nếu tài khoản cần xác nhận, email mới sẽ được gửi. Hãy dùng email mới nhất.');
-      setCanResendConfirmation(true);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể gửi lại email xác nhận.');
-    } finally {
-      setResendingConfirmation(false);
-    }
-  }
-
   function submit(event: FormEvent) {
     event.preventDefault();
     setEmailTouched(true);
@@ -165,33 +102,33 @@ function UnifiedLoginPage() {
         {googleAuthErrors[authError ?? ''] && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{googleAuthErrors[authError ?? '']}</p>}
         {hasSupabaseAuthConfig && <>
           <GoogleSignInButton returnTo={destination} />
-          <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc tiếp tục bằng email<span className="h-px flex-1 bg-white/10" /></div>
+          <div className="flex items-center gap-3 text-xs text-[#8E8E93]" aria-hidden="true"><span className="h-px flex-1 bg-white/10" />hoặc tiếp tục bằng mật khẩu<span className="h-px flex-1 bg-white/10" /></div>
         </>}
         <div>
           <div className={`${motion.field} ${emailError ? motion.invalid : ''}`}><input
             id="login-email"
             name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
+            type="text"
+            inputMode="text"
+            autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             required
             value={email}
-            onChange={(event) => { setEmail(event.target.value); setError(''); setNotice(''); setCanResendConfirmation(Boolean(authError)); clearPendingConfirmation(); }}
+            onChange={(event) => { setEmail(event.target.value); setError(''); }}
             onBlur={() => setEmailTouched(true)}
             placeholder=" "
             aria-invalid={Boolean(emailError)}
             aria-describedby={`login-email-help${emailError ? ' login-email-error' : ''}`}
             className="field text-base"
-          /><label htmlFor="login-email" className={motion.floatingLabel}>Email</label></div>
-          <p id="login-email-help" className="mt-1.5 text-xs text-[#8E8E93]">Dùng email gắn với tài khoản của bạn.</p>
+          /><label htmlFor="login-email" className={motion.floatingLabel}>Email hoặc số điện thoại</label></div>
+          <p id="login-email-help" className="mt-1.5 text-xs text-[#8E8E93]">Dùng email cũ hoặc số điện thoại đã đăng ký.</p>
           {emailError && <p id="login-email-error" className="mt-1 text-sm text-rose-300">{emailError}</p>}
         </div>
 
         <div>
-          <div className={`${motion.field} ${passwordError || (error && !canResendConfirmation) ? motion.invalid : ''}`}>
+          <div className={`${motion.field} ${passwordError || error ? motion.invalid : ''}`}>
             <input
               id="login-password"
               name="password"
@@ -199,7 +136,7 @@ function UnifiedLoginPage() {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => { setPassword(event.target.value); setError(''); setNotice(''); }}
+              onChange={(event) => { setPassword(event.target.value); setError(''); }}
               onBlur={() => setPasswordTouched(true)}
               placeholder=" "
               aria-invalid={Boolean(passwordError)}
@@ -230,8 +167,6 @@ function UnifiedLoginPage() {
           <span>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</span><svg className={motion.successIcon} viewBox="0 0 22 22" aria-hidden="true"><path d="m5.5 11.5 4 4L17 7.5" /></svg>
         </button>
 
-        {canResendConfirmation && validEmail(email) && <button type="button" disabled={resendingConfirmation || cooldownSeconds > 0 || !hasSupabaseAuthConfig} onClick={() => void resendConfirmation()} className="min-h-11 w-full rounded-xl border border-white/20 px-4 text-sm text-white disabled:opacity-50">{resendingConfirmation ? 'Đang gửi lại…' : cooldownSeconds > 0 ? `Gửi lại sau ${cooldownText}` : 'Gửi lại email xác nhận'}</button>}
-        {notice && <p role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
 
         <div className="flex flex-wrap justify-between gap-3 text-sm text-[#B0B0B8]">
           <span>Chưa có tài khoản? <Link href={registerHref} className="text-white underline underline-offset-4">Đăng ký</Link></span>

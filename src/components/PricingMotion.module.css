@@ -27,5 +27,8 @@
 @keyframes featureIn { from { opacity: 0; transform: translateX(-10px); } }
 :global([data-theme='light']) .toggle { --ux-surface: #fff; --ux-ink: #16151b; --ux-ink-2: #57535f; --ux-page: #f4f2ee; --ux-line: rgba(22,21,27,.09); --ux-accent: #6a57f2; }
 :global([data-theme='light']) .price { color: #4439a7; }
+:global([data-theme='light']) .planDot { background: #fff; box-shadow: inset 0 0 0 2px #6056a8, 0 0 0 4px rgba(96,86,168,.11); }
+:global([data-theme='light']) .planSelect:has(input:checked) .planDot { background: #fff; box-shadow: inset 0 0 0 2px #4439a7, 0 0 0 4px rgba(68,57,167,.18); }
+:global([data-theme='light']) .planDot::after { background: #4439a7; }
 @media (max-width: 480px) { .price { --digit-height: 36px; font-size: 32px; } }
 @media (prefers-reduced-motion: reduce) { .toggle *, .price *, .planFrame, .planDot, .planDot::after, .featureList li { animation-duration: .001ms !important; transition-duration: .001ms !important; } }

@@ -94,8 +94,7 @@ function DownloadsContent() {
     <main className="min-h-screen bg-[#08080A] text-white">
       <Header currency="vnd" onCurrencyToggle={() => undefined} onMenuOpen={() => undefined} />
       <section className="mx-auto max-w-5xl px-6 pb-24 pt-36">
-        <h1 className="font-serif text-5xl font-bold">Thư viện tải xuống</h1>
-        <p className="mt-3 text-[#8E8E93]">Tài nguyên sở hữu và quota được kiểm tra bởi server.</p>
+        <h1 className="font-sans text-4xl font-bold tracking-tight sm:text-5xl">Thư viện tải xuống</h1>
 
         {quota && (
           <div className="mt-4 flex flex-wrap items-center gap-3">

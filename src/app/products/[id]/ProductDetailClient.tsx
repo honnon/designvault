@@ -171,6 +171,12 @@ export default function ProductDetailClient({
               {gallery.map((image, index) => <button key={image} type="button" aria-label={`Xem ảnh ${index + 1} của ${product.title}`} aria-pressed={activeImage === image} onClick={() => { setActiveImage(image); setImageFailed(failedImages.includes(image)); }} className={`relative aspect-video overflow-hidden rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#818CF8] ${activeImage === image ? 'border-[#A5B4FC]' : 'border-white/10 hover:border-white/30'}`}><Image src={image} alt="" fill sizes="(max-width: 639px) 23vw, 140px" className="object-cover" /></button>)}
             </div>
             }
+            <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 sm:p-7">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#67D9E8]">TỔNG QUAN</p>
+              <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-white sm:text-3xl">Về tài nguyên này</h2>
+              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#A1A1AA] sm:text-base sm:leading-8">{product.description}</p>
+              <div className="mt-5 flex flex-wrap gap-2">{product.formats.concat(product.software).map((item) => <span key={item} className="format-badge rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#C4C4CC]">{item}</span>)}</div>
+            </div>
           </div>
           <div className="lg:sticky lg:top-28">
             <div className="rounded-2xl border border-white/[0.09] bg-[#111115] p-5 sm:p-7">
@@ -196,13 +202,7 @@ export default function ProductDetailClient({
             </div>
           </div>
         </div>
-        <div className="mt-16 max-w-4xl rounded-2xl border border-white/[0.08] bg-[#111115] p-5 sm:mt-20 sm:p-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#67D9E8]">TỔNG QUAN</p>
-          <h2 className="mt-2 font-display text-2xl font-semibold text-white sm:text-3xl">Về tài nguyên này</h2>
-          <p className="mt-5 whitespace-pre-line text-sm leading-7 text-[#A1A1AA] sm:text-base sm:leading-8">{product.description}</p>
-          <div className="mt-7 flex flex-wrap gap-2">{product.formats.concat(product.software).map((item) => <span key={item} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#C4C4CC]">{item}</span>)}</div>
-        </div>
-        <section className="mt-20 max-w-4xl">
+        <section className="mt-14 max-w-4xl">
           <h2 className="font-serif text-3xl font-bold">Đánh giá ({reviews.length})</h2>
           <div className="mt-6 space-y-4">{reviewLoading ? <p className="text-[#8E8E93]">Đang tải đánh giá...</p> : reviewLoadError ? <p role="alert" className="text-rose-400">{reviewLoadError}</p> : reviews.map((review) => <article key={review.id} className="rounded-2xl border border-[#232328] bg-[#121215] p-5"><div className="flex justify-between"><strong>{review.userName}</strong><span className="text-amber-300">{'★'.repeat(review.rating)}</span></div><p className="mt-3 text-[#8E8E93]">{review.comment}</p></article>)}{!reviewLoading && !reviewLoadError && !reviews.length && <p className="text-[#8E8E93]">Chưa có đánh giá được duyệt.</p>}</div>
             {authLoading || (Boolean(user) && reviewEligibilityLoading) ? (

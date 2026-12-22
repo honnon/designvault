@@ -34,6 +34,7 @@ export async function currentUser() {
     return {
       id: authUser.id,
       email: profile.email ?? authUser.email ?? '',
+      phone: authUser.phone ?? undefined,
       name: profile.name ?? '',
       role: profile.role,
       avatar: profile.avatar_url ?? undefined,

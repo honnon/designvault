@@ -63,5 +63,5 @@ export function getSupabaseLoginErrorMessage(error: SupabaseAuthErrorLike): stri
     return 'Email này chưa được xác nhận. Mở email xác nhận trước khi đăng nhập.';
   }
   if (isSupabaseRequestRateLimit(error)) return getSupabaseAuthErrorMessage(error);
-  return 'Email hoặc mật khẩu không đúng.';
+  return 'Email, số điện thoại hoặc mật khẩu không đúng.';
 }

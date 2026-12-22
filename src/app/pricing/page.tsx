@@ -69,10 +69,10 @@ export default function PricingPage() {
         <p className="mt-4 max-w-2xl text-[#A1A1AA]">So sánh quyền lợi và chọn gói phù hợp với tần suất sử dụng của bạn.</p>
 
         {user && (
-          <div className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-full border border-[#232328] bg-[#121215] px-5 py-2 text-sm text-[#C7D2FE]">
-            <span>Tài khoản: <strong>{user.email}</strong></span>
-            <span className="text-[#8E8E93]">·</span>
-            <span>Gói hiện tại: <strong className="uppercase text-emerald-400">{currentPlan}</strong></span>
+          <div className="mt-8 inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#232328] bg-[#121215] px-5 py-3 text-sm text-[#C7D2FE] sm:rounded-full">
+            <span className="min-w-0 break-all">Tài khoản: <strong>{user.email || user.phone || user.name}</strong></span>
+            <span className="hidden text-[#8E8E93] sm:inline">·</span>
+            <span className="whitespace-nowrap">Gói hiện tại: <strong className="uppercase text-emerald-400">{currentPlan}</strong></span>
           </div>
         )}
 

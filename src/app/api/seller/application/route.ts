@@ -49,14 +49,26 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
+  const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : '';
+  const nationalId = typeof body?.nationalId === 'string' ? body.nationalId.trim() : '';
+  const bankName = typeof body?.bankName === 'string' ? body.bankName.trim() : '';
+  const bankAccountNumber = typeof body?.bankAccountNumber === 'string' ? body.bankAccountNumber.trim() : '';
+  const bankAccountHolder = typeof body?.bankAccountHolder === 'string' ? body.bankAccountHolder.trim() : '';
+  const acceptTerms = body?.acceptTerms === true;
   const specialty = typeof body?.specialty === 'string' ? body.specialty.trim() : '';
   const bio = typeof body?.bio === 'string' ? body.bio.trim() : '';
   const portfolioUrl = typeof body?.portfolioUrl === 'string' ? body.portfolioUrl.trim() : '';
 
+  if (fullName.length < 3 || fullName.length > 120) return privateJson({ error: 'Họ tên cần có từ 3 đến 120 ký tự.' }, 422);
+  if (!/^\d{12}$/.test(nationalId)) return privateJson({ error: 'Số CCCD cần đúng 12 chữ số.' }, 422);
+  if (bankName.length < 2 || bankName.length > 100) return privateJson({ error: 'Tên ngân hàng cần có từ 2 đến 100 ký tự.' }, 422);
+  if (!/^\d{6,19}$/.test(bankAccountNumber)) return privateJson({ error: 'Số tài khoản cần có từ 6 đến 19 chữ số.' }, 422);
+  if (bankAccountHolder.length < 3 || bankAccountHolder.length > 120) return privateJson({ error: 'Tên chủ tài khoản cần có từ 3 đến 120 ký tự.' }, 422);
+  if (!acceptTerms) return privateJson({ error: 'Vui lòng đọc và đồng ý điều khoản dành cho Seller.' }, 422);
   if (specialty.length < 2 || specialty.length > 100) {
     return NextResponse.json({ error: 'Chuyên môn cần có từ 2 đến 100 ký tự.' }, { status: 422 });
   }
-  if (bio.length > 2000) return NextResponse.json({ error: 'Giới thiệu không được vượt quá 2.000 ký tự.' }, { status: 422 });
+  if (bio.length < 20 || bio.length > 2000) return privateJson({ error: 'Giới thiệu cần có từ 20 đến 2.000 ký tự.' }, 422);
   if (portfolioUrl) {
     try {
       const url = new URL(portfolioUrl);
@@ -68,33 +80,31 @@ export async function POST(request: Request) {
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from('seller_applications').insert({
-      user_id: user.id,
-      portfolio_url: portfolioUrl || null,
-      specialty,
-      bio,
-    }).select('id,portfolio_url,specialty,bio,status,rejection_reason,created_at,reviewed_at').single();
+    const { data: applicationId, error } = await supabase.rpc('submit_seller_application', {
+      p_full_name: fullName,
+      p_national_id: nationalId,
+      p_bank_name: bankName,
+      p_bank_account_number: bankAccountNumber,
+      p_bank_account_holder: bankAccountHolder,
+      p_specialty: specialty,
+      p_bio: bio,
+      p_portfolio_url: portfolioUrl,
+      p_accept_terms: acceptTerms,
+    });
 
     if (error) {
-      if (error.code === '23505') return NextResponse.json({ error: 'Bạn đã có yêu cầu seller đang chờ duyệt.' }, { status: 409 });
-      return NextResponse.json({ error: 'Không thể gửi yêu cầu seller. Vui lòng thử lại.' }, { status: 422 });
+      if (error.code === '23505') return privateJson({ error: 'Bạn đã có yêu cầu seller đang chờ duyệt.' }, 409);
+      return privateJson({ error: 'Không thể gửi yêu cầu seller. Vui lòng thử lại.' }, 422);
     }
-    return NextResponse.json({ application: {
-      id: data.id,
-      portfolioUrl: data.portfolio_url,
-      specialty: data.specialty,
-      bio: data.bio,
-      status: data.status,
-      rejectionReason: data.rejection_reason,
-      createdAt: data.created_at,
-      reviewedAt: data.reviewed_at,
-    } }, { status: 201 });
+    return privateJson({ application: {
+      id: applicationId,
+      portfolioUrl: portfolioUrl || null,
+      specialty,
+      bio,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    } }, 201);
   }
 
-  try {
-    const application = store.submitSellerApplication(user.id, { specialty, portfolioUrl, bio });
-    return NextResponse.json({ application }, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Không thể gửi yêu cầu seller.' }, { status: 409 });
-  }
+  return privateJson({ error: 'Hệ thống chưa có nơi lưu bảo mật cho CCCD và tài khoản ngân hàng.' }, 503);
 }

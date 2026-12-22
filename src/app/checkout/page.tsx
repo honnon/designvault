@@ -27,6 +27,8 @@ function CheckoutContent() {
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [receiptEmailInput, setReceiptEmail] = useState<string | null>(null);
+  const receiptEmail = receiptEmailInput ?? user?.email ?? '';
 
   // Coupon state
   const [couponInput, setCouponInput] = useState('');
@@ -88,6 +90,10 @@ function CheckoutContent() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!user || !cart.length) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail.trim())) {
+      setError('Vui lòng nhập email nhận đơn hợp lệ.');
+      return;
+    }
     setLoading(true);
     setError('');
 
@@ -96,7 +102,7 @@ function CheckoutContent() {
         ? Math.round(usdTotals.subtotal * finalTotalNumber / totals.subtotal)
         : usdTotals.subtotal;
       const order = createDemoOrder({
-        user,
+        user: { ...user, email: receiptEmail.trim() },
         cart,
         subtotalVnd: appliedCoupon?.subtotal ?? totals.subtotal,
         subtotalUsd: usdTotals.subtotal,
@@ -139,8 +145,8 @@ function CheckoutContent() {
             <h2 className="text-xl font-semibold">Thông tin nhận đơn</h2>
             <label className="mt-5 block text-xs text-[#8E8E93]" htmlFor="checkout-name">Họ tên</label>
             <input id="checkout-name" value={user?.name ?? ''} readOnly className="field mt-2" />
-            <label className="mt-4 block text-xs text-[#8E8E93]" htmlFor="checkout-email">Email tài khoản</label>
-            <input id="checkout-email" value={user?.email ?? ''} readOnly className="field mt-2" />
+            <label className="mt-4 block text-xs text-[#8E8E93]" htmlFor="checkout-email">Email nhận đơn</label>
+            <input id="checkout-email" type="email" value={receiptEmail} onChange={(event) => setReceiptEmail(event.target.value)} required className="field mt-2" />
             {error && <p className="mt-5 text-sm text-rose-400">{error}</p>}
             <button type="submit" disabled={loading} className="primary mt-8 min-h-12 w-full">
               {loading ? 'Đang tạo đơn hàng...' : 'Tạo đơn & tiếp tục'}

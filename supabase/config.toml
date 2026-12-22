@@ -23,6 +23,10 @@ additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/*
 enable_confirmations = true
 max_frequency = "1m"
 
+[auth.sms]
+enable_signup = true
+enable_confirmations = false
+
 [auth.email.template.confirmation]
 subject = "Xác nhận tài khoản DesignVault"
 content_path = "./supabase/templates/confirm-signup.html"

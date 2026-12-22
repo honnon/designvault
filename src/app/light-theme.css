@@ -20,13 +20,14 @@ html[data-theme='light'] :is([class~='bg-[#08080A]'],[class~='bg-[#09090B]'],[cl
 html[data-theme='light'] :is([class~='bg-[#111115]'],[class~='bg-[#121215]'],[class~='bg-[#141418]'],[class~='bg-[#18181D]'],[class~='bg-[#19191F]'],[class~='bg-[#1b1b20]']) { background-color: var(--dv-surface); }
 html[data-theme='light'] :is([class~='bg-[#232328]'],[class~='bg-[#29292F]'],[class~='bg-[#323238]']) { background-color: var(--dv-surface-raised); }
 html[data-theme='light'] :is([class~='bg-white/[0.03]'],[class~='bg-white/[0.04]'],[class~='bg-white/[0.05]'],[class~='bg-white/[0.06]'],[class~='bg-white/[0.07]'],[class~='bg-white/[0.08]'],[class~='bg-white/5'],[class~='bg-white/15']) { background-color: rgba(30,42,69,.055); }
-html[data-theme='light'] :is([class~='bg-black/25'],[class~='bg-black/50']) { background-color: rgba(30,42,69,.055); }
+html[data-theme='light'] :is([class~='bg-black/20'],[class~='bg-black/25'],[class~='bg-black/50']) { background-color: rgba(30,42,69,.055); }
 html[data-theme='light'] :is([class~='bg-white'],[class~='bg-[#FAFAFA]']) { background-color: #192540; }
 
 html[data-theme='light'] :is([class~='text-white'],[class~='text-[#FAFAFA]'],[class~='text-[#F4F4F5]'],[class~='text-[#E4E4E7]'],[class~='text-[#D4D4D8]'],[class~='text-[#C4C4CC]'],[class~='text-[#C5C5CC]'],[class~='text-[#C7C7CC]']) { color: var(--dv-text); }
 html[data-theme='light'] :is([class~='text-[#8E8E93]'],[class~='text-[#A1A1AA]'],[class~='text-[#A0A0A8]'],[class~='text-[#B0B0B8]'],[class~='text-[#858590]'],[class~='text-[#777780]'],[class~='text-[#71717A]']) { color: var(--dv-text-muted); }
+html[data-theme='light'] [class~='text-[#B8B8C3]'] { color: #536079; }
 html[data-theme='light'] :is([class~='text-[#C7D2FE]'],[class~='text-[#A5B4FC]'],[class~='text-[#818CF8]'],[class~='text-[#6366F1]'],[class~='text-[#C4B5FD]']) { color: #4a3eaa; }
-html[data-theme='light'] :is([class~='text-[#06B6D4]'],[class~='text-[#67D9E8]']) { color: #087b94; }
+html[data-theme='light'] :is([class~='text-[#06B6D4]'],[class~='text-[#67D9E8]'],[class~='text-[#67E8F9]']) { color: #087b94; }
 html[data-theme='light'] :is([class~='text-[#D4A373]'],[class~='text-[#E6C7A5]'],[class~='text-[#F1D3B4]']) { color: #875329; }
 html[data-theme='light'] [class~='text-[#C4D7FF]'] { color: #37547f; }
 html[data-theme='light'] :is([class~='bg-white'],[class~='bg-[#FAFAFA]']) :is([class~='text-black'],[class~='text-[#08080A]']) { color: #fff; }
@@ -53,3 +54,5 @@ html[data-theme='light'] .hero-slide-placeholder span:last-child { color: #536a9
 html[data-theme='light'] :is([class~='text-rose-300'],[class~='text-rose-200']) { color: #ae2948; }
 html[data-theme='light'] :is([class~='text-emerald-300'],[class~='text-emerald-200']) { color: #147653; }
 html[data-theme='light'] [class~='text-amber-100'] { color: #865114; }
+html[data-theme='light'] :is([class~='text-amber-200'],[class~='text-[#E5D6B0]'],[class~='text-[#C9B88A]']) { color: #865114; }
+html[data-theme='light'] .payment-qr, html[data-theme='light'] .payment-qr [class~='bg-white'] { background-color: #fff; }

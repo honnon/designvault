@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import type { MembershipPlan } from '@/types';
@@ -26,6 +27,7 @@ function PlanCheckoutRoute() {
 }
 
 function PlanCheckoutContent({ planId }: { planId: string | null }) {
+  const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const returnTo = `/pricing/checkout?plan=${encodeURIComponent(planId ?? '')}`;
   const [plan, setPlan] = useState<MembershipPlan | null>(null);
@@ -81,6 +83,7 @@ function PlanCheckoutContent({ planId }: { planId: string | null }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Không thể gửi yêu cầu đăng ký.');
       setMembership({ id: data.membership.id, planId: data.membership.plan_id, status: data.membership.status });
+      router.push(`/pricing/payment?requestId=${encodeURIComponent(data.membership.id)}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể gửi yêu cầu đăng ký.');
     } finally {
@@ -116,8 +119,8 @@ function PlanCheckoutContent({ planId }: { planId: string | null }) {
                 <h2 id="member-details" className="mt-3 text-2xl font-bold">Thông tin thành viên</h2>
                 {user ? <><div className="mt-7 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-[#8E8E93]">Tên hiển thị</p><p className="mt-2 break-words font-semibold">{user.name || 'Thành viên'}</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-[#8E8E93]">Email tài khoản</p><p className="mt-2 break-all font-semibold">{user.email}</p></div>
-                </div><p className="mt-5 text-sm leading-6 text-[#A1A1AA]">Thông tin đăng ký sẽ gắn với tài khoản đang đăng nhập.</p></> : <div className="mt-7 rounded-2xl border border-white/10 bg-black/20 p-5"><p className="font-semibold">Đăng nhập để tiếp tục</p><p className="mt-2 text-sm leading-6 text-[#A1A1AA]">Tạo tài khoản bằng Google để lưu yêu cầu đăng ký gói.</p><Link href={`/register?returnTo=${encodeURIComponent(returnTo)}`} className="mt-4 inline-flex text-sm font-semibold text-[#A5B4FC] hover:text-white">Đăng ký bằng Google →</Link></div>}
+                  <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-[#8E8E93]">{user.email ? 'Email tài khoản' : 'Số điện thoại'}</p><p className="mt-2 break-all font-semibold">{user.email || user.phone || 'Chưa cập nhật'}</p></div>
+                </div><p className="mt-5 text-sm leading-6 text-[#A1A1AA]">Thông tin đăng ký sẽ gắn với tài khoản đang đăng nhập.</p></> : <div className="mt-7 rounded-2xl border border-white/10 bg-black/20 p-5"><p className="font-semibold">Đăng nhập để tiếp tục</p><p className="mt-2 text-sm leading-6 text-[#A1A1AA]">Tạo tài khoản bằng số điện thoại hoặc Google để lưu yêu cầu đăng ký gói.</p><Link href={`/register?returnTo=${encodeURIComponent(returnTo)}`} className="mt-4 inline-flex text-sm font-semibold text-[#A5B4FC] hover:text-white">Tạo tài khoản →</Link></div>}
               </section>
 
               <section className="rounded-3xl border border-white/10 bg-[#121215] p-6 sm:p-8" aria-labelledby="payment-details">
@@ -125,13 +128,13 @@ function PlanCheckoutContent({ planId }: { planId: string | null }) {
                 <h2 id="payment-details" className="mt-3 text-2xl font-bold">Phương thức thanh toán</h2>
                 <div className="mt-6 flex items-start gap-4 rounded-2xl border border-[#6366F1]/50 bg-[#6366F1]/10 p-5">
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#6366F1]/25 text-xl">↗</span>
-                  <div><p className="font-semibold">Xác nhận thủ công</p><p className="mt-1 text-sm leading-6 text-[#B8B8C3]">Yêu cầu sẽ được lưu để bộ phận quản lý xử lý. Thông tin thanh toán sẽ được cung cấp khi kênh thanh toán sẵn sàng; gói chỉ được kích hoạt sau khi xác nhận đã nhận tiền.</p></div>
+                  <div><p className="font-semibold">Thanh toán bằng mã đơn</p><p className="mt-1 text-sm leading-6 text-[#B8B8C3]">Sau bước này, bạn sẽ xem mã đơn, số tiền và các trạng thái thanh toán trên một trang riêng.</p></div>
                 </div>
-                <p className="mt-4 text-xs leading-5 text-[#8E8E93]">Trang này chưa thu tiền trực tuyến và không yêu cầu nhập thông tin thẻ.</p>
+                <p className="mt-4 text-xs leading-5 text-[#8E8E93]">Giao dịch trực tuyến chưa được kết nối; trang tiếp theo dùng để trình bày quy trình.</p>
               </section>
             </div>
 
-            <aside className="h-fit rounded-3xl border border-[#6366F1]/35 bg-[linear-gradient(155deg,#17172D_0%,#121215_55%)] p-6 shadow-[0_18px_70px_rgba(37,35,112,0.2)] sm:p-8" aria-labelledby="order-summary">
+            <aside className="h-fit rounded-3xl border border-[#6366F1]/35 bg-[#121215] p-6 shadow-[0_18px_70px_rgba(37,35,112,0.2)] sm:p-8" aria-labelledby="order-summary">
               <p className="text-xs font-semibold uppercase tracking-[0.17em] text-[#A5B4FC]">03 / TỔNG QUAN</p>
               <h2 id="order-summary" className="mt-3 text-2xl font-bold">Chi tiết đăng ký</h2>
               <div className="mt-7 rounded-2xl border border-white/10 bg-black/20 p-5">
@@ -142,19 +145,20 @@ function PlanCheckoutContent({ planId }: { planId: string | null }) {
               <div className="mt-5 flex items-center justify-between"><span className="font-semibold">Tổng cần thanh toán</span><strong className="text-2xl text-[#A5B4FC]">{currency(plan.priceVnd)}</strong></div>
 
               {!user ? (
-                <Link href={`/register?returnTo=${encodeURIComponent(returnTo)}`} className="mt-8 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-white px-6 font-bold text-black transition hover:bg-[#C7D2FE]">Đăng ký bằng Google</Link>
+                <Link href={`/register?returnTo=${encodeURIComponent(returnTo)}`} className="mt-8 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-white px-6 font-bold text-black transition hover:bg-[#C7D2FE]">Tạo tài khoản</Link>
               ) : alreadyActive ? (
                 <div role="status" className="mt-8 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-200">Bạn đang sử dụng gói này.</div>
               ) : pending ? (
                 <div role="status" className="mt-8 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5">
                   <p className="text-lg font-bold text-amber-200">Yêu cầu đang chờ xử lý</p>
-                  <p className="mt-2 text-sm leading-6 text-[#E5D6B0]">{pendingForThisPlan ? 'Yêu cầu đăng ký của bạn đã được ghi nhận.' : `Bạn đã có yêu cầu cho gói ${membership?.planId?.toUpperCase()}.`} Gói chưa được kích hoạt cho đến khi thanh toán được xác nhận.</p>
+                  <p className="mt-2 text-sm leading-6 text-[#E5D6B0]">{pendingForThisPlan ? 'Yêu cầu đăng ký của bạn đã được ghi nhận.' : `Bạn đã có yêu cầu cho gói ${membership?.planId?.toUpperCase()}.`} Tiếp tục đến trang thanh toán để xem mã đơn và hoàn tất quy trình.</p>
                   {membership?.id && <p className="mt-3 break-all text-xs text-[#C9B88A]">Mã yêu cầu: {membership.id}</p>}
+                  {membership?.id && <Link href={`/pricing/payment?requestId=${encodeURIComponent(membership.id)}`} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber-200 px-5 text-sm font-bold text-[#201609]">Tiếp tục thanh toán →</Link>}
                 </div>
               ) : (
                 <form onSubmit={submitRequest} className="mt-8">
                   <button type="submit" disabled={submitting} className="min-h-14 w-full rounded-full bg-white px-6 font-bold text-black transition hover:bg-[#C7D2FE] disabled:cursor-wait disabled:opacity-60">{submitting ? 'Đang gửi yêu cầu...' : 'Tiếp tục đăng ký gói'}</button>
-                  <p className="mt-3 text-center text-xs leading-5 text-[#8E8E93]">Gửi yêu cầu chưa kích hoạt gói hoặc thu tiền.</p>
+                  <p className="mt-3 text-center text-xs leading-5 text-[#8E8E93]">Bạn sẽ kiểm tra đơn trước khi xác nhận.</p>
                 </form>
               )}
               {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-200">{error}</p>}

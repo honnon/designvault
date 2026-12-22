@@ -13,7 +13,7 @@ export default function CartPage() {
   return (
     <SiteLayout currency="vnd" showCurrencyToggle={false}>
       <main className="site-container max-w-6xl pb-8">
-        <nav aria-label="Tiến trình đặt hàng" className="mb-8 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.14em] text-[#71717A]">
+        <nav aria-label="Tiến trình đặt hàng" className="mb-8 mt-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.14em] text-[#71717A] sm:mt-8">
           <span className="inline-flex items-center gap-2 text-white"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#08080A]">01</span> Giỏ hàng</span>
           <span aria-hidden="true" className="h-px w-8 bg-white/15" />
           <span className="inline-flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 text-[11px]">02</span> Xác nhận đơn</span>

@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from '@/server/supabase-rest';
 import { createSupabaseServerClient } from '@/server/supabase-server';
 import { currentUser } from '@/server/auth';
 import { getSupabaseAuthCooldownSeconds, getSupabaseLoginErrorMessage } from '@/server/auth-errors';
+import { normalizeVietnamesePhone } from '@/server/phone-auth';
 
 async function signOutQuietly(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   try {
@@ -48,9 +49,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ user: store.publicUser(user) });
   }
 
-  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const identifier = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const phone = normalizeVietnamesePhone(identifier);
   const password = typeof body?.password === 'string' ? body.password : '';
-  if (!email || !password) return NextResponse.json({ error: 'Email hoặc mật khẩu không đúng.' }, { status: 401 });
+  if (!identifier || !password) return NextResponse.json({ error: 'Thông tin đăng nhập không đúng.' }, { status: 401 });
 
   let supabase;
   try {
@@ -60,7 +62,7 @@ export async function POST(request: Request) {
   }
   let error;
   try {
-    ({ error } = await supabase.auth.signInWithPassword({ email, password }));
+    ({ error } = await supabase.auth.signInWithPassword(phone ? { phone, password } : { email: identifier, password }));
   } catch {
     return NextResponse.json({ error: 'Không thể kết nối Supabase Auth. Vui lòng thử lại sau.' }, { status: 503 });
   }

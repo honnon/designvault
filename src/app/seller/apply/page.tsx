@@ -21,10 +21,10 @@ function SellerApplyContent() {
     </section></SiteLayout>;
   }
 
-  return <SiteLayout><section className="site-container">
+  return <SiteLayout><section className="site-container pt-6 sm:pt-8">
     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#06B6D4]">SELLER PROGRAM</p>
-    <h1 className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-5xl">Đăng ký Seller</h1>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-[#A1A1AA]">Dùng email hiện tại. Admin duyệt xong sẽ mở Seller Studio.</p>
+    <h1 className="mt-3 max-w-3xl font-sans text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Đăng ký Seller</h1>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-[#A1A1AA]">Hoàn thiện hồ sơ cá nhân, thông tin nhận tiền và giới thiệu thương hiệu để quản trị viên xét duyệt.</p>
     <SellerApplicationPanel />
   </section></SiteLayout>;
 }

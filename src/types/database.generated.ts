@@ -1040,6 +1040,45 @@ export type Database = {
           },
         ]
       }
+      seller_application_private: {
+        Row: {
+          application_id: string
+          full_name: string
+          national_id: string
+          bank_name: string
+          bank_account_number: string
+          bank_account_holder: string
+          terms_accepted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          full_name: string
+          national_id: string
+          bank_name: string
+          bank_account_number: string
+          bank_account_holder: string
+          terms_accepted_at: string
+        }
+        Update: {
+          application_id?: string
+          full_name?: string
+          national_id?: string
+          bank_name?: string
+          bank_account_number?: string
+          bank_account_holder?: string
+          terms_accepted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_application_private_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "seller_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       violation_reports: {
         Row: {
           created_at: string
@@ -1146,6 +1185,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      submit_seller_application: {
+        Args: {
+          p_full_name: string
+          p_national_id: string
+          p_bank_name: string
+          p_bank_account_number: string
+          p_bank_account_holder: string
+          p_specialty: string
+          p_bio: string
+          p_portfolio_url: string
+          p_accept_terms: boolean
+        }
+        Returns: string
+      }
       admin_review_seller_application: {
         Args: { p_application_id: string; p_reason?: string; p_status: string }
         Returns: {
