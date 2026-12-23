@@ -37,6 +37,7 @@ function HeaderFallback({ variant }: { variant: 'default' | 'auth' }) {
     <header className={`${styles.header} ${variant === 'auth' ? styles.authHeader : ''}`}>
       <div className={styles.brandRow}>
         <Link href="/" aria-label="DESIGNVAULT — Trang chủ" className={styles.logo}>DESIGNVAULT</Link>
+        {variant === 'auth' && <ThemeToggle className={styles.authTheme} />}
       </div>
       {variant !== 'auth' && <div className={styles.categoryRow} />}
     </header>
@@ -335,6 +336,7 @@ function InteractiveHeader({ onMenuOpen, variant = 'default' }: HeaderProps) {
       <header className={`${styles.header} ${styles.authHeader}`}>
         <div className={styles.brandRow}>
           <Link href="/" aria-label="DESIGNVAULT — Trang chủ" className={styles.logo}>DESIGNVAULT</Link>
+          <ThemeToggle className={styles.authTheme} />
         </div>
       </header>
     );
